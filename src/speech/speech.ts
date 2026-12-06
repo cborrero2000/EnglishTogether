@@ -1,5 +1,11 @@
 import { Platform } from "react-native";
 import * as Speech from "expo-speech";
+import { getItem, setItem } from "../progress/storage";
+
+const VOICE_KEY = "et_voice";
+// Incremented on every speak/stop so a delayed speak from an earlier tap is dropped
+// (fast double-taps used to play the sentence twice).
+let speakToken = 0;
 
 /* ================================================================== */
 /*  TEXT TO SPEECH                                                     */
@@ -114,11 +120,9 @@ async function loadNativeVoices() {
 
 export async function initSpeech(): Promise<void> {
   if (ready) return;
-  // restore saved choice (web only — localStorage)
+  // restore saved choice (localStorage on web, AsyncStorage on phone/tablet)
   try {
-    if (Platform.OS === "web") {
-      userVoiceId = (globalThis as any).localStorage?.getItem("et_voice") || null;
-    }
+    userVoiceId = (await getItem(VOICE_KEY)) || null;
   } catch {}
   if (Platform.OS === "web") await loadWebVoices();
   else await loadNativeVoices();
@@ -150,13 +154,7 @@ export function getPreferredVoiceId(): string | null {
 
 export function setPreferredVoiceId(id: string | null) {
   userVoiceId = id;
-  try {
-    if (Platform.OS === "web") {
-      const ls = (globalThis as any).localStorage;
-      if (id) ls?.setItem("et_voice", id);
-      else ls?.removeItem("et_voice");
-    }
-  } catch {}
+  setItem(VOICE_KEY, id ?? "").catch(() => {});
 }
 
 /** Whether this device offers at least one genuinely natural voice. */
@@ -203,7 +201,9 @@ function speakWeb(text: string, opts?: SpeakOpts) {
   // 50ms is enough for the cancel + resume cycle to complete in Chrome before we
   // start a new utterance. Without this, "Play again" / "Watch again" often produces
   // no audio on the second and subsequent presses.
+  const token = ++speakToken;
   setTimeout(() => {
+    if (token !== speakToken) return;
     // Re-resolve the voice inside the timeout in case voices reloaded.
     const id = opts?.voiceId ?? resolveVoiceId(opts?.voice);
     const v = id ? webVoices.find((x) => x.voiceURI === id) : null;
@@ -230,7 +230,9 @@ function speakNative(text: string, opts?: SpeakOpts) {
   // A 100ms delay is imperceptible to the user but gives the engine time to settle.
   Speech.stop();
   const id = opts?.voiceId ?? resolveVoiceId(opts?.voice);
+  const token = ++speakToken;
   setTimeout(() => {
+    if (token !== speakToken) return;
     Speech.speak(text, {
       language: "en-US",
       voice: id ?? undefined,
@@ -245,6 +247,7 @@ function speakNative(text: string, opts?: SpeakOpts) {
 }
 
 export function stopSpeaking() {
+  speakToken++; // cancel any speak still waiting on its settle delay
   if (Platform.OS === "web") {
     const synth = (globalThis as any).speechSynthesis;
     if (synth) {
@@ -381,10 +384,32 @@ function startRecognitionWeb(handlers: RecognitionHandlers): RecognitionHandle |
 /*  Scoring helpers — compare what they said to the target sentence    */
 /* ================================================================== */
 
+// Speech recognizers freely switch between contracted/expanded forms and digits/words,
+// so normalize both sides to one canonical form before comparing.
+const CONTRACTIONS: Record<string, string> = {
+  "i'm": "i am", "you're": "you are", "we're": "we are", "they're": "they are",
+  "he's": "he is", "she's": "she is", "it's": "it is", "that's": "that is",
+  "what's": "what is", "where's": "where is", "there's": "there is", "here's": "here is",
+  "i've": "i have", "you've": "you have", "we've": "we have", "they've": "they have",
+  "i'll": "i will", "you'll": "you will", "we'll": "we will", "they'll": "they will",
+  "he'll": "he will", "she'll": "she will", "it'll": "it will",
+  "i'd": "i would", "you'd": "you would", "we'd": "we would", "they'd": "they would",
+  "don't": "do not", "doesn't": "does not", "didn't": "did not", "can't": "cannot",
+  "won't": "will not", "isn't": "is not", "aren't": "are not", "wasn't": "was not",
+  "weren't": "were not", "haven't": "have not", "hasn't": "has not", "couldn't": "could not",
+  "wouldn't": "would not", "shouldn't": "should not", "let's": "let us",
+};
+const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+
 function normalize(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[.,!?;:"'’“”\-]/g, "")
+    .replace(/[’‘]/g, "'")
+    .replace(/\b[a-z]+'[a-z]+\b/g, (w) => CONTRACTIONS[w] ?? w)
+    .replace(/\bcan not\b/g, "cannot")
+    .replace(/\b\d+\b/g, (n) => NUMBERS[Number(n)] ?? n)
+    .replace(/[.,!?;:"'“”\-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

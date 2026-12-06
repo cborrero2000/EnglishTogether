@@ -24,8 +24,18 @@ const DAY = 24 * 60 * 60 * 1000;
 const INTERVALS = [0, 1, 2, 4, 9, 18, 35];
 const MAX_BOX = INTERVALS.length - 1;
 
+const DAYS_KEY = "et_activity_days_v1";
+
 let db: DB = {};
+// Local calendar days ("YYYY-MM-DD") with any practice. Kept separately because
+// lastSeen is overwritten each time a phrase is re-practiced, which erased history.
+let activeDays = new Set<string>();
 let loaded = false;
+
+function dayKey(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
 export async function initProgress(): Promise<void> {
   if (loaded) return;
@@ -35,12 +45,21 @@ export async function initProgress(): Promise<void> {
   } catch {
     db = {};
   }
+  try {
+    const rawDays = await getItem(DAYS_KEY);
+    activeDays = new Set(rawDays ? (JSON.parse(rawDays) as string[]) : []);
+  } catch {
+    activeDays = new Set();
+  }
+  // Seed from existing data so upgrading users keep what history we can recover.
+  for (const e of Object.values(db)) activeDays.add(dayKey(e.lastSeen));
   loaded = true;
 }
 
 async function persist() {
   try {
     await setItem(KEY, JSON.stringify(db));
+    await setItem(DAYS_KEY, JSON.stringify([...activeDays]));
   } catch {}
 }
 
@@ -96,6 +115,7 @@ export async function recordResult(id: string, correct: boolean): Promise<void> 
     correct: (prev?.correct ?? 0) + (correct ? 1 : 0),
     lastSeen: now,
   };
+  activeDays.add(dayKey(now));
   await persist();
 }
 
@@ -106,6 +126,7 @@ export async function markLearned(id: string, correct = true): Promise<void> {
 
 export async function resetProgress(): Promise<void> {
   db = {};
+  activeDays = new Set();
   await persist();
 }
 
@@ -123,27 +144,20 @@ export function overallAccuracy(): number | null {
   return correct / seen;
 }
 
-function startOfDay(ms: number): number {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
 /**
  * Number of consecutive days (ending today) with at least one practiced phrase.
- * Counts from `lastSeen` timestamps; a gap of a day or more ends the streak.
+ * Steps back by calendar day (DST-safe); a missed day ends the streak.
  */
 export function streakDays(at: number = Date.now()): number {
-  const days = new Set(allProgress().map((e) => startOfDay(e.lastSeen)));
-  if (days.size === 0) return 0;
-  const DAY = 24 * 60 * 60 * 1000;
-  let day = startOfDay(at);
+  if (activeDays.size === 0) return 0;
+  const d = new Date(at);
+  d.setHours(12, 0, 0, 0);
   // If nothing was practiced today yet, the streak still counts up to yesterday.
-  if (!days.has(day)) day -= DAY;
+  if (!activeDays.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1);
   let streak = 0;
-  while (days.has(day)) {
+  while (activeDays.has(dayKey(d.getTime()))) {
     streak++;
-    day -= DAY;
+    d.setDate(d.getDate() - 1);
   }
   return streak;
 }

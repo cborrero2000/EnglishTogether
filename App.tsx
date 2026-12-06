@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet } from "react-native";
-import { colors } from "./src/theme";
+import { BackHandler, StyleSheet } from "react-native";
+import { md } from "./src/theme";
+import { initProgress } from "./src/progress/store";
 import { ScreenName } from "./src/navigation";
 import { HomeScreen }     from "./src/screens/HomeScreen";
 import { LearnScreen }    from "./src/screens/LearnScreen";
@@ -25,11 +26,23 @@ export default function App() {
 
   useEffect(() => {
     initSpeech();
-    initPreferences().then(() => {
+    Promise.all([initPreferences(), initProgress()]).then(() => {
       if (!hasSeenOnboarding()) setScreen("onboarding");
       setReady(true);
     });
   }, []);
+
+  // Android hardware/gesture back: return to Home from any activity instead of
+  // closing the app. On Home (or onboarding) let the system handle it.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (screen === "home" || screen === "onboarding") return false;
+      stopSpeaking();
+      setScreen("home");
+      return true;
+    });
+    return () => sub.remove();
+  }, [screen]);
 
   function go(s: ScreenName) { stopSpeaking(); setScreen(s); }
   const back = () => go("home");
@@ -63,5 +76,5 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
+  root: { flex: 1, backgroundColor: md.colors.background },
 });
