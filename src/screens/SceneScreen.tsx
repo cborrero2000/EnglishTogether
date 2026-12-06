@@ -7,7 +7,7 @@ import { speak, stopSpeaking } from "../speech/speech";
 import { scenes } from "../data/content";
 import { shuffle } from "../util";
 const SESSION_SIZE = 5;
-import { colors, font, radius, spacing } from "../theme";
+import { md } from "../theme";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
 import { SceneVideo } from "../components/SceneVideo";
@@ -118,9 +118,9 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Watch & Decide" onBack={onBack} step={i + 1} total={session.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
-        <H2 style={{ marginTop: spacing.md }}>{item.title}</H2>
-        <Body style={{ color: colors.textSoft, marginTop: spacing.xs }}>{item.situation}</Body>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+        <H2 style={{ marginTop: md.spacing.lg }}>{item.title}</H2>
+        <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{item.situation}</Body>
 
         {/* The "scene": a real video clip if provided, else a speaking character — with live subtitles */}
         <View style={styles.stage}>
@@ -151,7 +151,7 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
           onPress={playScene}
         />
 
-        <H2 style={{ marginTop: spacing.lg, marginBottom: spacing.xs }}>{item.question}</H2>
+        <H2 style={{ marginTop: md.spacing.xl, marginBottom: md.spacing.xs }}>{item.question}</H2>
         {item.options.map((opt, idx) => {
           let state: "idle" | "correct" | "wrong" | "dim" = "idle";
           if (picked != null) {
@@ -163,11 +163,11 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
         })}
 
         {picked != null && (
-          <View style={{ marginTop: spacing.md }}>
-            <Body style={{ color: picked === item.answer ? colors.correct : colors.wrong, fontWeight: "700" }}>
+          <View style={{ marginTop: md.spacing.lg }}>
+            <Body style={{ color: picked === item.answer ? md.colors.success : md.colors.error, fontWeight: "700" }}>
               {picked === item.answer ? "✓ Great choice!" : "Not the best reply — see the highlighted one."}
             </Body>
-            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: spacing.md }} />
+            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: md.spacing.lg }} />
           </View>
         )}
       </ScrollView>
@@ -177,26 +177,26 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   stage: {
-    backgroundColor: "#1E2A2A",
-    borderRadius: radius.lg,
-    padding: spacing.lg,
+    backgroundColor: md.colors.mediaStage,
+    borderRadius: md.shape.large,
+    padding: md.spacing.xl,
     alignItems: "center",
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
+    marginTop: md.spacing.lg,
+    marginBottom: md.spacing.lg,
     minHeight: 220,
     justifyContent: "center",
   },
   avatar: { fontSize: 88 },
   subtitleBox: {
-    marginTop: spacing.md,
+    marginTop: md.spacing.lg,
     minHeight: 70,
     width: "100%",
-    backgroundColor: "rgba(0,0,0,0.35)",
-    borderRadius: radius.md,
-    padding: spacing.md,
+    backgroundColor: md.colors.mediaScrim,
+    borderRadius: md.shape.medium,
+    padding: md.spacing.lg,
     justifyContent: "center",
   },
-  subSpeaker: { color: colors.accent, fontWeight: "800", fontSize: font.label },
-  subText: { color: colors.white, fontSize: font.body, marginTop: 2, lineHeight: font.body * 1.3 },
-  subHint: { color: "#B8C2C2", fontSize: font.body, textAlign: "center" },
+  subSpeaker: { color: md.colors.tertiary, fontWeight: "800", fontSize: md.typescale.labelLarge.fontSize },
+  subText: { color: md.colors.onMedia, fontSize: md.typescale.bodyLarge.fontSize, marginTop: 2, lineHeight: md.typescale.bodyLarge.fontSize * 1.3 },
+  subHint: { color: md.colors.onMediaVariant, fontSize: md.typescale.bodyLarge.fontSize, textAlign: "center" },
 });

@@ -18,9 +18,9 @@ type TileConfig = {
 
 const SECTION_LEARN: TileConfig[] = [
   { key: "learn",    icon: "🌱", titleKey: "tileLearnTitle",    descKey: "tileLearnDesc",    accentColor: md.colors.primary },
-  { key: "recall",   icon: "🧠", titleKey: "tileRecallTitle",   descKey: "tileRecallDesc",   accentColor: "#6B48C8" },
+  { key: "recall",   icon: "🧠", titleKey: "tileRecallTitle",   descKey: "tileRecallDesc",   accentColor: md.colors.accentPurple },
   { key: "review",   icon: "☀️", titleKey: "tileReviewTitle",   descKey: "tileReviewDesc",   accentColor: md.colors.tertiary },
-  { key: "progress", icon: "📈", titleKey: "tileProgressTitle", descKey: "tileProgressDesc", accentColor: "#3F6FB0" },
+  { key: "progress", icon: "📈", titleKey: "tileProgressTitle", descKey: "tileProgressDesc", accentColor: md.colors.accentBlue },
 ];
 
 const SECTION_PRACTICE: TileConfig[] = [

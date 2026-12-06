@@ -9,7 +9,7 @@ import {
 } from "../speech/speech";
 import { phrases } from "../data/phrases";
 import { initProgress, dueIds, newIds, recordResult, dueCount } from "../progress/store";
-import { colors, font, spacing } from "../theme";
+import { md } from "../theme";
 import { shuffle } from "../util";
 
 /**
@@ -49,13 +49,13 @@ export function RecallScreen({ onBack }: { onBack: () => void }) {
     return (
       <Screen>
         <ActivityHeader title="Recall" onBack={onBack} />
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
+        <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>📚</Text>
-          <H2 style={{ marginTop: spacing.sm }}>Nothing to recall yet!</H2>
-          <Body style={{ color: colors.textSoft, marginTop: spacing.xs, textAlign: "center" }}>
+          <H2 style={{ marginTop: md.spacing.sm }}>Nothing to recall yet!</H2>
+          <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
             Complete a Learn session first to add phrases to your memory bank.
           </Body>
-          <Button title="Back to menu" onPress={onBack} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
+          <Button title="Back to menu" onPress={onBack} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -67,12 +67,12 @@ export function RecallScreen({ onBack }: { onBack: () => void }) {
     return (
       <Screen>
         <ActivityHeader title="Recall" onBack={onBack} />
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
+        <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>{great ? "🧠" : "💪"}</Text>
-          <H2 style={{ marginTop: spacing.sm }}>{great ? "Excellent memory!" : "Keep practising!"}</H2>
+          <H2 style={{ marginTop: md.spacing.sm }}>{great ? "Excellent memory!" : "Keep practising!"}</H2>
           <Text style={styles.score}>{correct}/{queue.length}</Text>
-          <Body style={{ color: colors.textSoft }}>{pct}% correct</Body>
-          <Body style={{ color: colors.textSoft, marginTop: spacing.xs, textAlign: "center" }}>
+          <Body style={{ color: md.colors.onSurfaceVariant }}>{pct}% correct</Body>
+          <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
             Phrases you got right are scheduled further away.{"\n"}Ones you missed will come back sooner.
           </Body>
           <Button title="Recall again" icon="🔁" onPress={() => {
@@ -84,8 +84,8 @@ export function RecallScreen({ onBack }: { onBack: () => void }) {
               setQueue(shuffle([...due, ...fresh]).slice(0, SESSION_SIZE));
               setQi(0); setCorrect(0); setSessionDone(false);
             });
-          }} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
-          <Button title="Back to menu" variant="neutral" onPress={onBack} style={{ marginTop: spacing.sm, alignSelf: "stretch" }} />
+          }} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
+          <Button title="Back to menu" variant="neutral" onPress={onBack} style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -105,7 +105,7 @@ export function RecallScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Recall" onBack={onBack} step={qi + 1} total={queue.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <RecallCard phrase={phrase} onResult={handleResult} />
       </ScrollView>
     </Screen>
@@ -141,10 +141,10 @@ function RecallCard({
   }
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <Pill text={phrase.topic} />
-      <H2 style={{ marginTop: spacing.sm }}>What is the English sentence?</H2>
-      <Body style={{ color: colors.textSoft, marginTop: spacing.xs, fontSize: font.body + 2 }}>
+      <H2 style={{ marginTop: md.spacing.sm }}>What is the English sentence?</H2>
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, fontSize: md.typescale.bodyLarge.fontSize + 2 }}>
         {phrase.meaning}
       </Body>
 
@@ -152,10 +152,10 @@ function RecallCard({
         title="Hear a hint 🔊"
         variant="neutral"
         onPress={() => speak(phrase.english)}
-        style={{ marginTop: spacing.md }}
+        style={{ marginTop: md.spacing.lg }}
       />
 
-      <View style={{ marginTop: spacing.md }}>
+      <View style={{ marginTop: md.spacing.lg }}>
         <WordArrange
           sentence={phrase.english}
           onResult={(ok) => setTileResult(ok)}
@@ -168,16 +168,16 @@ function RecallCard({
         <>
           {/* Also let them say it after they built it */}
           {supported && (
-            <View style={{ marginTop: spacing.md }}>
-              <Body style={{ color: colors.textSoft }}>Now say it out loud too:</Body>
+            <View style={{ marginTop: md.spacing.lg }}>
+              <Body style={{ color: md.colors.onSurfaceVariant }}>Now say it out loud too:</Body>
               <Button
                 title={listening ? "Listening…" : "🎤 Say it"}
                 variant={listening ? "accent" : "neutral"}
                 onPress={listening ? () => recRef.current?.stop() : startListen}
-                style={{ marginTop: spacing.xs }}
+                style={{ marginTop: md.spacing.xs }}
               />
               {heard !== "" && (
-                <Body style={{ fontStyle: "italic", marginTop: spacing.xs }}>I heard: "{heard}"</Body>
+                <Body style={{ fontStyle: "italic", marginTop: md.spacing.xs }}>I heard: "{heard}"</Body>
               )}
               {speakScore !== null && (
                 <Pill
@@ -194,5 +194,5 @@ function RecallCard({
 }
 
 const styles = StyleSheet.create({
-  score: { fontSize: font.title + 10, fontWeight: "900", color: colors.primary, marginTop: spacing.md },
+  score: { fontSize: md.typescale.headlineLarge.fontSize + 10, fontWeight: "900", color: md.colors.primary, marginTop: md.spacing.lg },
 });

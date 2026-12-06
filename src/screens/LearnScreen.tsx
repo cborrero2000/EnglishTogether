@@ -10,7 +10,7 @@ import {
 } from "../speech/speech";
 import { phrases, Phrase } from "../data/phrases";
 import { markLearned, initProgress } from "../progress/store";
-import { colors, font, spacing } from "../theme";
+import { md } from "../theme";
 import { shuffle } from "../util";
 
 /**
@@ -74,15 +74,15 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
     return (
       <Screen>
         <ActivityHeader title="Learn" onBack={onBack} />
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
+        <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>🌟</Text>
-          <H2 style={{ marginTop: spacing.sm }}>Lesson complete!</H2>
-          <Body style={{ color: colors.textSoft, marginTop: spacing.xs, textAlign: "center" }}>
+          <H2 style={{ marginTop: md.spacing.sm }}>Lesson complete!</H2>
+          <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
             You practiced {batch.length} phrases through listening, speaking, reading, and building.
             They are now saved for your Daily Review.
           </Body>
-          <Button title="Learn more" onPress={restart} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
-          <Button title="Back to menu" variant="neutral" onPress={onBack} style={{ marginTop: spacing.sm, alignSelf: "stretch" }} />
+          <Button title="Learn more" onPress={restart} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
+          <Button title="Back to menu" variant="neutral" onPress={onBack} style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -91,7 +91,7 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Learn" onBack={onBack} step={currentStepNum} total={totalSteps} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <View style={styles.topicRow}>
           <Pill text={phrase.topic} />
           <Pill text={STEP_LABELS[step]} tone={STEP_TONES[step]} />
@@ -117,14 +117,14 @@ function ListenStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) 
   }, [phrase.id]);
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <H2>👂 Listen</H2>
-      <Body style={{ color: colors.textSoft, marginTop: spacing.xs }}>
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>
         Which sentence did you hear?
       </Body>
-      <Button title="Play again" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: spacing.md }} />
-      <Button title="Slower" icon="🐢" variant="neutral" onPress={() => speak(phrase.english, { rate: 0.6 })} style={{ marginTop: spacing.sm }} />
-      <View style={{ marginTop: spacing.md }}>
+      <Button title="Play again" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
+      <Button title="Slower" icon="🐢" variant="neutral" onPress={() => speak(phrase.english, { rate: 0.6 })} style={{ marginTop: md.spacing.sm }} />
+      <View style={{ marginTop: md.spacing.lg }}>
         {options.map((opt) => {
           const isCorrect = opt === phrase.english;
           let state: "idle"|"correct"|"wrong"|"dim" = "idle";
@@ -136,7 +136,7 @@ function ListenStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) 
         })}
       </View>
       {picked && (
-        <Button title="Next →" onPress={onNext} style={{ marginTop: spacing.md }} />
+        <Button title="Next →" onPress={onNext} style={{ marginTop: md.spacing.lg }} />
       )}
     </Card>
   );
@@ -172,10 +172,10 @@ function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
   const missed = score !== null && !passed ? missingWords(phrase.english, heard) : [];
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <H2>🎤 Speak</H2>
       <Text style={styles.target}>{phrase.english}</Text>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: spacing.md }} />
+      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
 
       {supported ? (
         <Button
@@ -183,24 +183,24 @@ function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
           icon={listening ? "🔴" : "🎤"}
           variant={listening ? "accent" : "primary"}
           onPress={listening ? () => { recRef.current?.stop(); } : startListen}
-          style={{ marginTop: spacing.sm }}
+          style={{ marginTop: md.spacing.sm }}
         />
       ) : (
-        <Body style={{ color: colors.textSoft, marginTop: spacing.sm }}>
+        <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.sm }}>
           🎤 Open in a browser on your computer to check your speaking.
         </Body>
       )}
 
       {heard !== "" && (
-        <Body style={{ fontStyle: "italic", marginTop: spacing.sm }}>I heard: "{heard}"</Body>
+        <Body style={{ fontStyle: "italic", marginTop: md.spacing.sm }}>I heard: "{heard}"</Body>
       )}
       {score !== null && (
-        <View style={{ marginTop: spacing.sm }}>
+        <View style={{ marginTop: md.spacing.sm }}>
           <Pill tone={passed ? "good" : "bad"}
             text={passed ? "✓ Great!" : "Almost — try once more"} />
           {missed.length > 0 && (
-            <Body style={{ marginTop: spacing.xs }}>
-              Focus on: <Text style={{ fontWeight: "800", color: colors.primary }}>{missed.join(", ")}</Text>
+            <Body style={{ marginTop: md.spacing.xs }}>
+              Focus on: <Text style={{ fontWeight: "800", color: md.colors.primary }}>{missed.join(", ")}</Text>
             </Body>
           )}
         </View>
@@ -209,7 +209,7 @@ function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
         title={passed ? "Next →" : "Skip to next step"}
         variant={passed ? "primary" : "neutral"}
         onPress={onNext}
-        style={{ marginTop: spacing.md }}
+        style={{ marginTop: md.spacing.lg }}
       />
     </Card>
   );
@@ -226,12 +226,12 @@ function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
   }, [phrase.id]);
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <H2>📖 Read</H2>
       <Text style={styles.target}>{phrase.english}</Text>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: spacing.sm }} />
-      <Body style={{ color: colors.textSoft, marginTop: spacing.md }}>What does this mean?</Body>
-      <View style={{ marginTop: spacing.sm }}>
+      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm }} />
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.lg }}>What does this mean?</Body>
+      <View style={{ marginTop: md.spacing.sm }}>
         {options.map((opt) => {
           const isCorrect = opt === phrase.meaning;
           let state: "idle"|"correct"|"wrong"|"dim" = "idle";
@@ -243,7 +243,7 @@ function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
         })}
       </View>
       {picked && (
-        <Button title="Next →" onPress={onNext} style={{ marginTop: spacing.md }} />
+        <Button title="Next →" onPress={onNext} style={{ marginTop: md.spacing.lg }} />
       )}
     </Card>
   );
@@ -259,10 +259,10 @@ function WriteStep({ phrase, onNext }: { phrase: Phrase; onNext: (correct: boole
   }, [phrase.id]);
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <H2>✏️ Build it</H2>
-      <Body style={{ color: colors.textSoft }}>Meaning: {phrase.meaning}</Body>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: spacing.sm, marginBottom: spacing.md }} />
+      <Body style={{ color: md.colors.onSurfaceVariant }}>Meaning: {phrase.meaning}</Body>
+      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm, marginBottom: md.spacing.lg }} />
       <WordArrange
         sentence={phrase.english}
         onResult={(ok) => setResult(ok)}
@@ -299,6 +299,6 @@ const STEP_TONES: Record<Step, "neutral"|"good"|"bad"> = {
 };
 
 const styles = StyleSheet.create({
-  topicRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md, flexWrap: "wrap", paddingRight: spacing.md },
-  target: { fontSize: font.big, fontWeight: "800", color: colors.text, marginTop: spacing.sm, lineHeight: font.big * 1.35 },
+  topicRow: { flexDirection: "row", gap: md.spacing.sm, marginTop: md.spacing.lg, flexWrap: "wrap", paddingRight: md.spacing.lg },
+  target: { fontSize: md.typescale.titleLarge.fontSize, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.sm, lineHeight: md.typescale.titleLarge.fontSize * 1.35 },
 });

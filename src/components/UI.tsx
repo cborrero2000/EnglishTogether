@@ -9,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { md, colors, font, radius, spacing, isLargeScreen } from "../theme";
+import { md, isLargeScreen } from "../theme";
 
 /** Centered, max-width content column so the app looks good on wide screens. */
 export function Screen({ children }: { children: React.ReactNode }) {
@@ -270,13 +270,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   markCorrect: {
-    fontSize: font.heading,
+    fontSize: md.typescale.headlineSmall.fontSize,
     color: md.colors.success,
     fontWeight: "900",
     marginLeft: md.spacing.sm,
   },
   markWrong: {
-    fontSize: font.heading,
+    fontSize: md.typescale.headlineSmall.fontSize,
     color: md.colors.error,
     fontWeight: "900",
     marginLeft: md.spacing.sm,

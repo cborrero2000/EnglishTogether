@@ -20,7 +20,7 @@ export function ActivityHeader({
   const pct = step != null && total != null ? (step / total) * 100 : 0;
 
   return (
-    <View accessibilityRole="header">
+    <View>
       {/* Top row: back button + step counter */}
       <View style={styles.row}>
         <Pressable

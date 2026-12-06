@@ -15,7 +15,7 @@ import {
 import { speaking } from "../data/content";
 import { shuffle } from "../util";
 const SESSION_SIZE = 10;
-import { colors, font, spacing } from "../theme";
+import { md } from "../theme";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
 
@@ -100,16 +100,16 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Say It" onBack={onBack} step={i + 1} total={session.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
-        <Card style={{ marginTop: spacing.md }}>
-          <Body style={{ color: colors.textSoft }}>Read this out loud:</Body>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+        <Card style={{ marginTop: md.spacing.lg }}>
+          <Body style={{ color: md.colors.onSurfaceVariant }}>Read this out loud:</Body>
           <Text style={styles.target} accessibilityLabel={`Say: ${item.text}`}>{item.text}</Text>
           <Button
             title="Hear it"
             icon="🔊"
             variant="neutral"
             onPress={() => speak(item.text)}
-            style={{ marginTop: spacing.md }}
+            style={{ marginTop: md.spacing.lg }}
           />
         </Card>
 
@@ -120,22 +120,22 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
               variant={listening ? "accent" : "primary"}
               onPress={listening ? stopRec : startListening}
               accessibilityLabel={listening ? "Stop listening" : "Tap to record your voice"}
-              style={{ marginTop: spacing.lg }}
+              style={{ marginTop: md.spacing.xl }}
             />
             {(heard !== "" || score != null) && (
-              <Card style={{ marginTop: spacing.md }}>
-                <Body style={{ color: colors.textSoft }}>I heard you say:</Body>
+              <Card style={{ marginTop: md.spacing.lg }}>
+                <Body style={{ color: md.colors.onSurfaceVariant }}>I heard you say:</Body>
                 <Text style={styles.heard}>“{heard || "…"}”</Text>
                 {score != null && (
-                  <View style={{ marginTop: spacing.sm }}>
+                  <View style={{ marginTop: md.spacing.sm }}>
                     <Pill
                       tone={passed ? "good" : close ? "neutral" : "bad"}
                       text={passed ? "✓ Great pronunciation!" : close ? "Almost! Try once more." : "Let's try again."}
                     />
                     {missed.length > 0 && (
-                      <Body style={{ marginTop: spacing.sm }}>
+                      <Body style={{ marginTop: md.spacing.sm }}>
                         Focus on these words:{" "}
-                        <Text style={{ fontWeight: "800", color: colors.primary }}>{missed.join(", ")}</Text>
+                        <Text style={{ fontWeight: "800", color: md.colors.primary }}>{missed.join(", ")}</Text>
                       </Body>
                     )}
                   </View>
@@ -144,9 +144,9 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
             )}
           </>
         ) : (
-          <Card style={{ marginTop: spacing.lg }}>
+          <Card style={{ marginTop: md.spacing.xl }}>
             <Body style={{ fontWeight: "700" }}>🎤 Speaking check works in the web browser</Body>
-            <Body style={{ color: colors.textSoft, marginTop: spacing.xs }}>
+            <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>
               On this device, open the app on a computer (Chrome or Edge) to have your speaking checked
               automatically. For now, tap “Hear it”, then repeat the sentence out loud and compare.
             </Body>
@@ -158,7 +158,7 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
           variant={passed ? "primary" : "neutral"}
           accessibilityLabel={i + 1 >= session.length ? "Finish session" : passed ? "Next sentence" : "Skip and practice this later"}
           onPress={next}
-          style={{ marginTop: spacing.lg }}
+          style={{ marginTop: md.spacing.xl }}
         />
       </ScrollView>
     </Screen>
@@ -166,6 +166,6 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  target: { fontSize: font.big, fontWeight: "800", color: colors.text, marginTop: spacing.sm, lineHeight: font.big * 1.35 },
-  heard: { fontSize: font.body, fontStyle: "italic", color: colors.text, marginTop: 4 },
+  target: { fontSize: md.typescale.titleLarge.fontSize, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.sm, lineHeight: md.typescale.titleLarge.fontSize * 1.35 },
+  heard: { fontSize: md.typescale.bodyLarge.fontSize, fontStyle: "italic", color: md.colors.onBackground, marginTop: 4 },
 });

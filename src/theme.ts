@@ -49,6 +49,17 @@ export const mdColors = {
   successContainer:   "#B8F0CD",
   onSuccessContainer: "#00210F",
 
+  /* --- Extended: home tile accents (non-standard MD3) --- */
+  accentPurple: "#6B48C8",
+  accentBlue:   "#3F6FB0",
+
+  /* --- Extended: media / video stage (always dark, any theme) --- */
+  mediaBackground:   "#000000",
+  mediaStage:        "#1E2A2A",
+  mediaScrim:        "rgba(0,0,0,0.35)",
+  onMedia:           "#FFFFFF",
+  onMediaVariant:    "#B8C2C2",
+
   /* --- Surfaces --- */
   background:       "#F4F1EA",  // warm off-white page bg
   onBackground:     "#1E2A2A",
@@ -176,46 +187,3 @@ export const md = {
   ripple:    mdRipple,
 };
 
-/* ─────────────────────────────────────────────────────────────
-   LEGACY ALIASES  — keep old imports working while we migrate
-   Remove these once all components use md.* tokens directly.
-   ───────────────────────────────────────────────────────────── */
-export const colors = {
-  bg:         mdColors.background,
-  card:       mdColors.surface,
-  primary:    mdColors.primary,
-  primaryDark: "#0A5D4D",
-  accent:     mdColors.tertiary,
-  text:       mdColors.onBackground,
-  textSoft:   mdColors.onSurfaceVariant,
-  border:     mdColors.outlineVariant,
-  correct:    mdColors.success,
-  correctBg:  mdColors.successContainer,
-  wrong:      mdColors.error,
-  wrongBg:    mdColors.errorContainer,
-  neutralBtn: mdColors.surfaceVariant,
-  white:      "#FFFFFF",
-};
-
-export const radius = {
-  sm:   mdShape.small,
-  md:   mdShape.medium,
-  lg:   mdShape.large,
-  pill: mdShape.full,
-};
-
-export const spacing = {
-  xs: mdSpacing.xs,
-  sm: mdSpacing.sm,
-  md: mdSpacing.lg,   // legacy md = 16
-  lg: mdSpacing.xl,   // legacy lg = 24
-  xl: mdSpacing.xxxl, // legacy xl = 48
-};
-
-export const font = {
-  get title()   { return mdTypescale.headlineLarge.fontSize; },
-  get heading() { return mdTypescale.headlineSmall.fontSize; },
-  get body()    { return mdTypescale.bodyLarge.fontSize; },
-  get big()     { return mdTypescale.titleLarge.fontSize; },
-  get label()   { return mdTypescale.labelLarge.fontSize; },
-};

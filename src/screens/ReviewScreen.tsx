@@ -5,7 +5,7 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { speak, stopSpeaking } from "../speech/speech";
 import { phrases, Phrase } from "../data/phrases";
 import { initProgress, dueIds, recordResult, learnedCount, dueCount } from "../progress/store";
-import { colors, font, spacing } from "../theme";
+import { md } from "../theme";
 import { shuffle } from "../util";
 
 /**
@@ -46,17 +46,17 @@ export function ReviewScreen({ onBack }: { onBack: () => void }) {
     return (
       <Screen>
         <ActivityHeader title="Daily Review" onBack={onBack} />
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
+        <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>{totalLearned === 0 ? "📖" : "✅"}</Text>
-          <H2 style={{ marginTop: spacing.sm }}>
+          <H2 style={{ marginTop: md.spacing.sm }}>
             {totalLearned === 0 ? "Start with Learn first!" : "All caught up!"}
           </H2>
-          <Body style={{ color: colors.textSoft, marginTop: spacing.xs, textAlign: "center" }}>
+          <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
             {totalLearned === 0
               ? "Complete a Learn session and your phrases will appear here for daily review."
               : `You have learned ${totalLearned} phrase${totalLearned !== 1 ? "s" : ""}. No reviews are due right now — check back tomorrow!`}
           </Body>
-          <Button title="Back to menu" onPress={onBack} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
+          <Button title="Back to menu" onPress={onBack} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -67,15 +67,15 @@ export function ReviewScreen({ onBack }: { onBack: () => void }) {
     return (
       <Screen>
         <ActivityHeader title="Daily Review" onBack={onBack} />
-        <Card style={{ marginTop: spacing.lg, alignItems: "center" }}>
+        <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>☀️</Text>
-          <H2 style={{ marginTop: spacing.sm }}>Review done for today!</H2>
+          <H2 style={{ marginTop: md.spacing.sm }}>Review done for today!</H2>
           <Text style={styles.score}>{correct}/{queue.length}</Text>
-          <Body style={{ color: colors.textSoft }}>{pct}% remembered</Body>
-          <Body style={{ color: colors.textSoft, marginTop: spacing.xs, textAlign: "center" }}>
+          <Body style={{ color: md.colors.onSurfaceVariant }}>{pct}% remembered</Body>
+          <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
             Phrases you remembered are scheduled for later.{"\n"}Ones you missed will come back sooner.
           </Body>
-          <Button title="Back to menu" onPress={onBack} style={{ marginTop: spacing.lg, alignSelf: "stretch" }} />
+          <Button title="Back to menu" onPress={onBack} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -93,7 +93,7 @@ export function ReviewScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Daily Review" onBack={onBack} step={qi + 1} total={queue.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <ReviewCard phrase={phrase} allPhrases={phrases} onResult={handleResult} />
       </ScrollView>
     </Screen>
@@ -135,14 +135,14 @@ function ReviewCard({
   const isCorrect = picked === phrase.meaning;
 
   return (
-    <Card style={{ marginTop: spacing.md }}>
+    <Card style={{ marginTop: md.spacing.lg }}>
       <Pill text={phrase.topic} />
 
       {/* Listening state: show audio wave + hint */}
       {cardState === "listening" && (
         <View style={styles.listeningBox}>
           <Text style={styles.wave}>🔊</Text>
-          <Body style={{ color: colors.textSoft, textAlign: "center", marginTop: spacing.sm }}>
+          <Body style={{ color: md.colors.onSurfaceVariant, textAlign: "center", marginTop: md.spacing.sm }}>
             Listen carefully…
           </Body>
         </View>
@@ -153,18 +153,18 @@ function ReviewCard({
         <>
           <Text style={styles.phrase}>{phrase.english}</Text>
           <Button title="Play again" icon="🔊" variant="neutral"
-            onPress={() => speak(phrase.english)} style={{ marginTop: spacing.sm }} />
+            onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm }} />
         </>
       )}
 
       {cardState === "reveal" && (
         <Button title="I remember — what does it mean?" onPress={() => setCardState("question")}
-          style={{ marginTop: spacing.md }} />
+          style={{ marginTop: md.spacing.lg }} />
       )}
 
       {(cardState === "question" || cardState === "feedback") && (
-        <View style={{ marginTop: spacing.md }}>
-          <Body style={{ color: colors.textSoft }}>What does this mean?</Body>
+        <View style={{ marginTop: md.spacing.lg }}>
+          <Body style={{ color: md.colors.onSurfaceVariant }}>What does this mean?</Body>
           {options.map((opt) => {
             let state: "idle"|"correct"|"wrong"|"dim" = "idle";
             if (picked) state = opt === phrase.meaning ? "correct" : opt === picked ? "wrong" : "dim";
@@ -177,11 +177,11 @@ function ReviewCard({
       )}
 
       {cardState === "feedback" && (
-        <View style={{ marginTop: spacing.md }}>
-          <Body style={{ color: isCorrect ? colors.correct : colors.wrong, fontWeight: "800" }}>
+        <View style={{ marginTop: md.spacing.lg }}>
+          <Body style={{ color: isCorrect ? md.colors.success : md.colors.error, fontWeight: "800" }}>
             {isCorrect ? "✓ You remembered!" : "Not quite — review it and try again tomorrow."}
           </Body>
-          <Button title="Next →" onPress={() => onResult(isCorrect)} style={{ marginTop: spacing.sm }} />
+          <Button title="Next →" onPress={() => onResult(isCorrect)} style={{ marginTop: md.spacing.sm }} />
         </View>
       )}
     </Card>
@@ -189,8 +189,8 @@ function ReviewCard({
 }
 
 const styles = StyleSheet.create({
-  listeningBox: { alignItems: "center", paddingVertical: spacing.lg },
+  listeningBox: { alignItems: "center", paddingVertical: md.spacing.xl },
   wave: { fontSize: 60 },
-  phrase: { fontSize: font.big, fontWeight: "800", color: colors.text, marginTop: spacing.md, lineHeight: font.big * 1.35 },
-  score: { fontSize: font.title + 10, fontWeight: "900", color: colors.primary, marginTop: spacing.md },
+  phrase: { fontSize: md.typescale.titleLarge.fontSize, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.lg, lineHeight: md.typescale.titleLarge.fontSize * 1.35 },
+  score: { fontSize: md.typescale.headlineLarge.fontSize + 10, fontWeight: "900", color: md.colors.primary, marginTop: md.spacing.lg },
 });

@@ -5,7 +5,7 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { DoneCard } from "../components/DoneCard";
 import { speak, stopSpeaking } from "../speech/speech";
 import { dialogs } from "../data/content";
-import { colors, font, radius, spacing } from "../theme";
+import { md } from "../theme";
 import { shuffle } from "../util";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
@@ -95,10 +95,10 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen>
       <ActivityHeader title="Dialog & Question" onBack={onBack} step={i + 1} total={session.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: spacing.xl }}>
-        <H2 style={{ marginTop: spacing.md }}>{item.title}</H2>
+      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+        <H2 style={{ marginTop: md.spacing.lg }}>{item.title}</H2>
 
-        <Card style={{ marginTop: spacing.sm }}>
+        <Card style={{ marginTop: md.spacing.sm }}>
           {item.lines.map((ln, idx) => (
             <View
               key={idx}
@@ -114,11 +114,11 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
             variant="neutral"
             disabled={playing}
             onPress={playDialog}
-            style={{ marginTop: spacing.md }}
+            style={{ marginTop: md.spacing.lg }}
           />
         </Card>
 
-        <H2 style={{ marginTop: spacing.lg, marginBottom: spacing.xs }}>{item.question}</H2>
+        <H2 style={{ marginTop: md.spacing.xl, marginBottom: md.spacing.xs }}>{item.question}</H2>
         {item.options.map((opt, idx) => {
           let state: "idle" | "correct" | "wrong" | "dim" = "idle";
           if (picked != null) {
@@ -130,11 +130,11 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
         })}
 
         {picked != null && (
-          <View style={{ marginTop: spacing.md }}>
-            <Body style={{ color: picked === item.answer ? colors.correct : colors.wrong, fontWeight: "700" }}>
+          <View style={{ marginTop: md.spacing.lg }}>
+            <Body style={{ color: picked === item.answer ? md.colors.success : md.colors.error, fontWeight: "700" }}>
               {picked === item.answer ? "✓ That's right!" : "Not quite — see the highlighted answer."}
             </Body>
-            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: spacing.md }} />
+            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: md.spacing.lg }} />
           </View>
         )}
       </ScrollView>
@@ -144,14 +144,14 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   bubble: {
-    backgroundColor: colors.bg,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    backgroundColor: md.colors.background,
+    borderRadius: md.shape.medium,
+    padding: md.spacing.lg,
+    marginBottom: md.spacing.sm,
     borderWidth: 2,
     borderColor: "transparent",
   },
-  bubbleActive: { borderColor: colors.primary, backgroundColor: colors.correctBg },
-  speaker: { fontSize: font.label, fontWeight: "800", color: colors.primary, marginBottom: 2 },
-  line: { fontSize: font.body, color: colors.text, lineHeight: font.body * 1.35 },
+  bubbleActive: { borderColor: md.colors.primary, backgroundColor: md.colors.successContainer },
+  speaker: { fontSize: md.typescale.labelLarge.fontSize, fontWeight: "800", color: md.colors.primary, marginBottom: 2 },
+  line: { fontSize: md.typescale.bodyLarge.fontSize, color: md.colors.onBackground, lineHeight: md.typescale.bodyLarge.fontSize * 1.35 },
 });

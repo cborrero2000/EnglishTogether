@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 220,
     borderRadius: md.shape.large,
-    backgroundColor: "#000",
+    backgroundColor: md.colors.mediaBackground,
   },
 });
