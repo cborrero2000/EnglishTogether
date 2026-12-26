@@ -4,8 +4,103 @@
     {
       "name": "web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "web"],
+      "runtimeArgs": [
+        "run",
+        "web"
+      ],
       "port": 8081
+    },
+    {
+      "name": "ev-academy-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/EVElectronicsAcademy",
+        "run",
+        "web"
+      ],
+      "port": 8084
+    },
+    {
+      "name": "phasorlab-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/PhasorLab",
+        "run",
+        "web"
+      ],
+      "port": 8091
+    },
+    {
+      "name": "opamplab-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/OpAmpLab",
+        "run",
+        "web"
+      ],
+      "port": 8092
+    },
+    {
+      "name": "laplacelab-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/LaplaceLab",
+        "run",
+        "web"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "ypamanana-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/YPaManana",
+        "run",
+        "web"
+      ],
+      "port": 8095
+    },
+    {
+      "name": "ypamanana-web-emu",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/YPaManana",
+        "run",
+        "web:emu"
+      ],
+      "port": 8096
+    },
+    {
+      "name": "onmyway-web-emu",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/claude/OnMyWay/web",
+        "run",
+        "dev:emu-alt"
+      ],
+      "port": 5181
+    },
+    {
+      "name": "remindme-web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Repo/react-native/RemindMe",
+        "expo",
+        "start",
+        "C:/Repo/react-native/RemindMe",
+        "--web",
+        "--port",
+        "8097"
+      ],
+      "port": 8097
     }
   ]
 }
