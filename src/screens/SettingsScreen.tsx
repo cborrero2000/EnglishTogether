@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Screen, Card, Body, Button, H2, Pill } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
 import {
@@ -20,7 +20,15 @@ import {
   resetOnboarding,
   getThemeMode,
   setThemeMode,
+  getGoalMinutes,
+  setGoalMinutes,
+  GOAL_CHOICES,
 } from "../progress/preferences";
+import { DAY_MINUTES, getReminder, Reminder, remindersSupported, setReminder } from "../progress/reminder";
+import { applyBackup, pickBackupText, readBackup, shareBackup } from "../progress/backup";
+import { StringKey } from "../i18n/strings";
+
+const REMINDER_STEP = 30; // minutes
 
 const SAMPLE = "Hello! This is how I sound. Nice to meet you.";
 
@@ -67,6 +75,7 @@ export function SettingsScreen({ onBack, go }: { onBack: () => void; go: (s: Scr
   const natural = hasNaturalVoice();
   const groups = groupVoices(voices);
   const { t, lang, setLang } = useLanguage();
+  const [goal, setGoal] = useState(getGoalMinutes());
   const [level, setLevel] = useState<LevelFilter>(getLevelFilter());
 
   function pick(v: VoiceInfo | null) {
@@ -108,6 +117,13 @@ export function SettingsScreen({ onBack, go }: { onBack: () => void; go: (s: Scr
           selected={lang === "ko"}
           onPress={() => setLang("ko")}
         />
+        <VoiceRow
+          label={t("languageSpanish")}
+          sublabel=""
+          natural={false}
+          selected={lang === "es"}
+          onPress={() => setLang("es")}
+        />
 
         {/* ── Difficulty level ──────────────────────────── */}
         <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("settingsLevelTitle")}</Text>
@@ -118,11 +134,32 @@ export function SettingsScreen({ onBack, go }: { onBack: () => void; go: (s: Scr
         <VoiceRow label={t("levelBeginner")} sublabel="" natural={false} selected={level === "beginner"} onPress={() => pickLevel("beginner")} />
         <VoiceRow label={t("levelIntermediate")} sublabel="" natural={false} selected={level === "intermediate"} onPress={() => pickLevel("intermediate")} />
 
+        {/* ── Daily goal ────────────────────────────────── */}
+        <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("settingsGoalTitle")}</Text>
+        <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{t("settingsGoalDesc")}</Body>
+        {GOAL_CHOICES.map((n) => (
+          <VoiceRow
+            key={n}
+            label={t("goalMinutes", { n })}
+            sublabel=""
+            natural={false}
+            selected={goal === n}
+            onPress={() => {
+              setGoal(n);
+              setGoalMinutes(n);
+            }}
+          />
+        ))}
+
+        {remindersSupported && <ReminderSection />}
+
         {/* ── Light / dark (App re-renders this screen on change) ── */}
         <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("settingsThemeTitle")}</Text>
         <VoiceRow label={t("themeAuto")} sublabel="" natural={false} selected={getThemeMode() === "auto"} onPress={() => setThemeMode("auto")} />
         <VoiceRow label={t("themeLight")} sublabel="" natural={false} selected={getThemeMode() === "light"} onPress={() => setThemeMode("light")} />
         <VoiceRow label={t("themeDark")} sublabel="" natural={false} selected={getThemeMode() === "dark"} onPress={() => setThemeMode("dark")} />
+
+        <BackupSection onRestored={() => go("home")} />
 
         {/* ── Tutorial ──────────────────────────────────── */}
         <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("settingsTutorialTitle")}</Text>
@@ -187,6 +224,101 @@ export function SettingsScreen({ onBack, go }: { onBack: () => void; go: (s: Scr
         ))}
       </ScrollView>
     </Screen>
+  );
+}
+
+/** One reminder a day: on or off, and its time in half-hour steps. */
+function ReminderSection() {
+  const { t, lang } = useLanguage();
+  const [reminder, setLocal] = useState<Reminder | null>(null);
+  const [error, setError] = useState<StringKey | null>(null);
+
+  useEffect(() => {
+    getReminder().then(setLocal);
+  }, []);
+  if (!reminder) return null;
+
+  async function change(next: Reminder) {
+    const before = reminder;
+    setError(null);
+    setLocal(next); // at once, so quick taps on Earlier / Later add up
+    const problem = await setReminder(next).then((ok) => (ok ? null : "reminderDenied" as const), () => "backupFailed" as const);
+    if (problem) {
+      setError(problem);
+      setLocal(before);
+    }
+  }
+  const move = (by: number) =>
+    change({ on: true, minutes: (reminder.minutes + by + DAY_MINUTES) % DAY_MINUTES });
+  const time = new Date(2000, 0, 1, 0, reminder.minutes).toLocaleTimeString(lang, { hour: "numeric", minute: "2-digit" });
+
+  return (
+    <>
+      <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("settingsReminderTitle")}</Text>
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{t("settingsReminderDesc")}</Body>
+      <VoiceRow label={t("reminderOff")} sublabel="" natural={false} selected={!reminder.on} onPress={() => change({ ...reminder, on: false })} />
+      <VoiceRow label={t("reminderOn")} sublabel="" natural={false} selected={reminder.on} onPress={() => change({ ...reminder, on: true })} />
+      {error && <Body style={{ color: md.colors.error, marginTop: md.spacing.sm }}>{t(error)}</Body>}
+      {reminder.on && (
+        <Card style={{ marginTop: md.spacing.sm, padding: md.spacing.lg }}>
+          <H2 style={{ textAlign: "center" }}>{t("reminderAt", { time })}</H2>
+          <View style={{ flexDirection: "row", gap: md.spacing.sm, marginTop: md.spacing.md }}>
+            <Button title={t("reminderEarlier")} variant="neutral" onPress={() => move(-REMINDER_STEP)} style={{ flex: 1, paddingHorizontal: md.spacing.sm }} />
+            <Button title={t("reminderLater")} variant="neutral" onPress={() => move(REMINDER_STEP)} style={{ flex: 1, paddingHorizontal: md.spacing.sm }} />
+          </View>
+        </Card>
+      )}
+    </>
+  );
+}
+
+function BackupSection({ onRestored }: { onRestored: () => void }) {
+  const { t } = useLanguage();
+  const [message, setMessage] = useState<StringKey | null>(null);
+
+  async function save() {
+    setMessage(null);
+    await shareBackup().catch(() => setMessage("backupFailed"));
+  }
+
+  async function restore() {
+    setMessage(null);
+    try {
+      const text = await pickBackupText();
+      if (text == null) return;
+      const data = readBackup(text);
+      if (!data) return setMessage("backupBad");
+      if (!(await confirmReplace())) return;
+      await applyBackup(data);
+      onRestored();
+    } catch {
+      setMessage("backupFailed");
+    }
+  }
+
+  function confirmReplace(): Promise<boolean> {
+    if (Platform.OS === "web") return Promise.resolve((globalThis as any).confirm(t("backupConfirm")));
+    return new Promise((resolve) =>
+      Alert.alert(
+        t("backupRestore"),
+        t("backupConfirm"),
+        [
+          { text: t("cancel"), style: "cancel", onPress: () => resolve(false) },
+          { text: t("backupReplace"), style: "destructive", onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) }
+      )
+    );
+  }
+
+  return (
+    <>
+      <Text style={[styles.groupLabel, { marginTop: md.spacing.xl }]}>{t("backupTitle")}</Text>
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{t("backupDesc")}</Body>
+      <Button title={t("backupSave")} icon="💾" variant="neutral" onPress={save} style={{ marginTop: md.spacing.sm }} />
+      <Button title={t("backupRestore")} icon="📂" variant="neutral" onPress={restore} style={{ marginTop: md.spacing.sm }} />
+      {message && <Body style={{ color: md.colors.error, marginTop: md.spacing.sm }}>{t(message)}</Body>}
+    </>
   );
 }
 

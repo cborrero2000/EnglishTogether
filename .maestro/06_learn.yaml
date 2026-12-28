@@ -4,9 +4,9 @@ name: "Learn"
 - launchApp:
     clearState: false
 - scrollUntilVisible:
-    element: "Learn.*"
+    element: "Learn[.] Listen.*"
     centerElement: true
-- tapOn: "Learn.*"
+- tapOn: "Learn[.] Listen.*"
 - assertVisible: "Which sentence did you hear?"
 - tapOn:
     text: ".+[.!?]"

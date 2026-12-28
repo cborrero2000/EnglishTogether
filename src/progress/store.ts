@@ -17,22 +17,25 @@ export type PhraseProgress = {
 
 type DB = Record<string, PhraseProgress>;
 
-const KEY = "et_progress_v1";
+export const PROGRESS_KEY = "et_progress_v1";
 const DAY = 24 * 60 * 60 * 1000;
 
 // Days until the next review for each box.
 const INTERVALS = [0, 1, 2, 4, 9, 18, 35];
 const MAX_BOX = INTERVALS.length - 1;
 
-const DAYS_KEY = "et_activity_days_v1";
+export const ACTIVITY_KEY = "et_activity_days_v1";
+export const PRACTICE_TIME_KEY = "et_practice_seconds_v1";
 
 let db: DB = {};
 // Local calendar days ("YYYY-MM-DD") with any practice. Kept separately because
 // lastSeen is overwritten each time a phrase is re-practiced, which erased history.
 let activeDays = new Set<string>();
+// Seconds of practice per local day, for the daily goal. Only recent days are kept.
+let practiceSeconds: Record<string, number> = {};
 let loaded = false;
 
-function dayKey(ms: number): string {
+export function dayKey(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -40,26 +43,48 @@ function dayKey(ms: number): string {
 export async function initProgress(): Promise<void> {
   if (loaded) return;
   try {
-    const raw = await getItem(KEY);
+    const raw = await getItem(PROGRESS_KEY);
     db = raw ? (JSON.parse(raw) as DB) : {};
   } catch {
     db = {};
   }
   try {
-    const rawDays = await getItem(DAYS_KEY);
+    const rawDays = await getItem(ACTIVITY_KEY);
     activeDays = new Set(rawDays ? (JSON.parse(rawDays) as string[]) : []);
   } catch {
     activeDays = new Set();
+  }
+  try {
+    practiceSeconds = JSON.parse((await getItem(PRACTICE_TIME_KEY)) ?? "{}") ?? {};
+  } catch {
+    practiceSeconds = {};
   }
   // Seed from existing data so upgrading users keep what history we can recover.
   for (const e of Object.values(db)) activeDays.add(dayKey(e.lastSeen));
   loaded = true;
 }
 
+/** Read everything again after a backup was restored. */
+export async function reloadProgress(): Promise<void> {
+  loaded = false;
+  await initProgress();
+}
+
+export async function addPracticeSeconds(seconds: number): Promise<void> {
+  const today = dayKey(Date.now());
+  const recent = Object.entries(practiceSeconds).sort().slice(-30);
+  practiceSeconds = { ...Object.fromEntries(recent), [today]: (practiceSeconds[today] ?? 0) + seconds };
+  await setItem(PRACTICE_TIME_KEY, JSON.stringify(practiceSeconds));
+}
+
+export function practiceMinutesToday(): number {
+  return Math.floor((practiceSeconds[dayKey(Date.now())] ?? 0) / 60);
+}
+
 async function persist() {
   try {
-    await setItem(KEY, JSON.stringify(db));
-    await setItem(DAYS_KEY, JSON.stringify([...activeDays]));
+    await setItem(PROGRESS_KEY, JSON.stringify(db));
+    await setItem(ACTIVITY_KEY, JSON.stringify([...activeDays]));
   } catch {}
 }
 

@@ -3,10 +3,12 @@
  * content, which stays in English on purpose since that's what's being
  * practiced). Korean translations are provided so a Korean-speaking parent
  * can navigate the app confidently before they're comfortable with English
- * menus.
+ * menus. Spanish is in es.ts.
  */
 
-export type Lang = "en" | "ko";
+import { ES, TOPICS_ES } from "./es";
+
+export type Lang = "en" | "ko" | "es";
 
 export const STRINGS = {
   appTitle: { en: "English Together", ko: "English Together (영어 함께)" },
@@ -74,8 +76,8 @@ export const STRINGS = {
   settingsVoiceSection: { en: "Voice", ko: "음성" },
   settingsLanguageTitle: { en: "App Language", ko: "앱 언어" },
   settingsLanguageDesc: {
-    en: "Choose the language for menus and instructions. Lesson content stays in English.",
-    ko: "메뉴와 안내문에 사용할 언어를 선택하세요. 학습 내용은 영어로 유지됩니다.",
+    en: "Choose the language for menus, instructions and meanings. Lessons stay in English.",
+    ko: "메뉴, 안내문, 뜻에 사용할 언어를 선택하세요. 학습 내용은 영어로 유지됩니다.",
   },
   languageEnglish: { en: "English", ko: "English (영어)" },
   languageKorean: { en: "Korean (한국어)", ko: "한국어" },
@@ -290,6 +292,46 @@ export const STRINGS = {
   voiceNumbered: { en: "Voice {n}", ko: "음성 {n}" },
   voiceOnline: { en: "needs internet", ko: "인터넷 필요" },
   selected: { en: "Selected", ko: "선택됨" },
+
+  /* ---- mistakes, goal, reminder, backup ---- */
+  tileMistakesTitle: { en: "My Mistakes", ko: "틀린 문제" },
+  tileMistakesDesc: { en: "Practice again what you got wrong.", ko: "틀린 문제를 다시 연습해요." },
+  languageSpanish: { en: "Spanish (Español)", ko: "Español (스페인어)" },
+  settingsGoalTitle: { en: "Daily Goal", ko: "하루 목표" },
+  settingsGoalDesc: { en: "Choose how long you want to practice each day.", ko: "하루에 얼마나 연습할지 선택하세요." },
+  goalMinutes: { en: "{n} minutes a day", ko: "하루 {n}분" },
+  goalToday: { en: "{n} of {total} minutes today", ko: "오늘 {total}분 중 {n}분" },
+  goalDone: { en: "Today's goal is done!", ko: "오늘의 목표를 달성했어요!" },
+  goalTitle: { en: "Today's goal", ko: "오늘의 목표" },
+  goalStreak: { en: "🔥 Days in a row: {n}", ko: "🔥 연속 {n}일" },
+  settingsReminderTitle: { en: "Daily Reminder", ko: "매일 알림" },
+  settingsReminderDesc: { en: "Your phone can remind you to practice.", ko: "연습할 시간을 휴대폰이 알려 줘요." },
+  reminderOff: { en: "No reminder", ko: "알림 없음" },
+  reminderOn: { en: "Remind me every day", ko: "매일 알려 주기" },
+  reminderAt: { en: "Time: {time}", ko: "시간: {time}" },
+  reminderEarlier: { en: "Earlier", ko: "더 일찍" },
+  reminderLater: { en: "Later", ko: "더 늦게" },
+  reminderDenied: { en: "Notifications are turned off for this app. Allow them in your phone's settings, then try again.", ko: "이 앱의 알림이 꺼져 있어요. 휴대폰 설정에서 허용한 뒤 다시 해보세요." },
+  reminderTitle: { en: "Time to practice English", ko: "영어 연습 시간이에요" },
+  reminderBody: { en: "A few minutes today keep your streak going.", ko: "오늘 몇 분만 연습하면 연속 기록이 이어져요." },
+  backupTitle: { en: "Backup", ko: "백업" },
+  backupDesc: { en: "Save your progress to a file, and restore it on another phone.", ko: "진도를 파일로 저장하고 다른 휴대폰에서 복원할 수 있어요." },
+  backupSave: { en: "Save my progress", ko: "진도 저장하기" },
+  backupRestore: { en: "Restore my progress", ko: "진도 복원하기" },
+  backupConfirm: { en: "This replaces the progress on this device with the one in the file. It cannot be undone.", ko: "이 기기의 진도가 파일의 진도로 바뀝니다. 되돌릴 수 없어요." },
+  backupReplace: { en: "Replace", ko: "바꾸기" },
+  cancel: { en: "Cancel", ko: "취소" },
+  backupBad: { en: "This file is not an English Together backup, or it is damaged. Nothing was changed.", ko: "English Together 백업 파일이 아니거나 손상된 파일이에요. 바뀐 것은 없어요." },
+  backupFailed: { en: "That didn't work. Please try again.", ko: "작동하지 않았어요. 다시 해보세요." },
+  mistakesNone: { en: "No mistakes to fix!", ko: "고칠 문제가 없어요!" },
+  mistakesNoneBody: { en: "When you get something wrong in a practice, it waits for you here.", ko: "연습에서 틀린 문제가 여기에 모여요." },
+  mistakesPick: { en: "Choose what to practice. A right answer takes it off the list.", ko: "연습할 것을 고르세요. 맞히면 목록에서 사라져요." },
+  mistakesCount: { en: "{n} to practice", ko: "연습할 문제 {n}개" },
+  mistakesCleared: { en: "You fixed every mistake in this practice!", ko: "이 연습에서 틀린 문제를 모두 고쳤어요!" },
+  mistakesMore: { en: "Practice {n} more", ko: "{n}개 더 연습하기" },
+  hearYourself: { en: "Compare: you, then the app", ko: "비교하기: 내 목소리, 그다음 앱" },
+  talkThink: { en: "What would you say? Answer in your own words.", ko: "뭐라고 말할까요? 자유롭게 대답해 보세요." },
+  showExample: { en: "Show an example", ko: "예문 보기" },
 } as const;
 
 export type StringKey = keyof typeof STRINGS;
@@ -297,7 +339,7 @@ export type StringKey = keyof typeof STRINGS;
 export type Params = Record<string, string | number>;
 
 export function translate(key: StringKey, lang: Lang, params: Params = {}): string {
-  const text: string = STRINGS[key][lang] ?? STRINGS[key].en;
+  const text: string = lang === "es" ? ES[key] : STRINGS[key][lang];
   return text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));
 }
 
@@ -310,5 +352,6 @@ export const TOPICS_KO: Record<string, string> = {
 };
 
 export function translateTopic(topic: string, lang: Lang): string {
-  return lang === "ko" ? TOPICS_KO[topic] ?? topic : topic;
+  const names: Record<string, string> = lang === "ko" ? TOPICS_KO : lang === "es" ? TOPICS_ES : {};
+  return names[topic] ?? topic;
 }

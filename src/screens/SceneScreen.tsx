@@ -1,41 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { Screen, Body, Button, H2 } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
 import { ChoiceList } from "../components/ChoiceList";
 import { DoneCard } from "../components/DoneCard";
 import { speakSequence, stopSpeaking } from "../speech/speech";
-import { scenes } from "../data/content";
-import { shuffle, shuffleChoices } from "../util";
-import { md, themedStyles } from "../theme";
-import { filterByLevel } from "../data/level";
-import { getLevelFilter } from "../progress/preferences";
+import { shuffleChoices } from "../util";
+import { md } from "../theme";
+import { mistakeCount, noteAnswer, pickSession } from "../progress/practice";
 import { recordActivity } from "../progress/store";
 import { useLanguage } from "../i18n/useLanguage";
-import { SceneVideo } from "../components/SceneVideo";
+import { SceneStage } from "../components/SceneStage";
 
 const SESSION_SIZE = 5;
-const AVATARS = ["🧑", "👩", "👨", "🧓", "👱‍♀️", "👨‍🦰"];
 
-function newSession() {
-  const pool = filterByLevel(
-    scenes,
-    (item) => [item.situation, ...item.lines.map((l) => l.text), item.question],
-    getLevelFilter()
-  );
-  return shuffle(pool).slice(0, SESSION_SIZE);
-}
-
-export function SceneScreen({ onBack }: { onBack: () => void }) {
+export function SceneScreen({ onBack, mistakesOnly = false }: { onBack: () => void; mistakesOnly?: boolean }) {
   const { t } = useLanguage();
-  const [session, setSession] = useState(newSession);
+  const [session, setSession] = useState(() => pickSession("scenes", SESSION_SIZE, mistakesOnly));
   const [i, setI] = useState(0);
   const [activeLine, setActiveLine] = useState(-1); // -1 = not playing
   const [played, setPlayed] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
-  const pulse = useRef(new Animated.Value(1)).current;
+  const repeating = useRef(false); // the answers were just shown, so a right one proves nothing
   const cancelPlay = useRef<() => void>(stopSpeaking);
 
   const item = session[i];
@@ -49,23 +37,6 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
       cancelPlay.current();
     };
   }, [item]);
-
-  // Gentle "speaking" pulse on the avatar while a line plays.
-  useEffect(() => {
-    let loop: Animated.CompositeAnimation | null = null;
-    if (playing) {
-      loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 1.12, duration: 280, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 280, useNativeDriver: true }),
-        ])
-      );
-      loop.start();
-    } else {
-      pulse.setValue(1);
-    }
-    return () => loop?.stop();
-  }, [playing]);
 
   function playScene() {
     cancelPlay.current();
@@ -85,7 +56,9 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
 
   function choose(index: number) {
     setPicked(index);
-    if (index === choices.answer) setScore((s) => s + 1);
+    const right = index === choices.answer;
+    if (right) setScore((s) => s + 1);
+    if (!right || !repeating.current) noteAnswer("scenes", item, right);
     recordActivity();
   }
 
@@ -115,18 +88,21 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
         <DoneCard
           score={score}
           total={session.length}
+          mistakesLeft={mistakesOnly ? mistakeCount("scenes") : undefined}
           onNew={() => {
-            setSession(newSession());
+            repeating.current = false;
+            setSession(pickSession("scenes", SESSION_SIZE, mistakesOnly));
             restart();
           }}
-          onRestart={restart}
+          onRestart={() => {
+            repeating.current = true;
+            restart();
+          }}
           onBack={onBack}
         />
       </Screen>
     );
   }
-
-  const subtitle = activeLine >= 0 ? item.lines[activeLine] : null;
 
   return (
     <Screen>
@@ -135,26 +111,7 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
         <H2 style={{ marginTop: md.spacing.lg }}>{item.title}</H2>
         <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{item.situation}</Body>
 
-        {/* The "scene": a real video clip if provided, else a speaking character — with live subtitles */}
-        <View style={styles.stage}>
-          {item.video ? (
-            <SceneVideo uri={item.video} playing={playing} />
-          ) : (
-            <Animated.Text style={[styles.avatar, { transform: [{ scale: pulse }] }]}>
-              {AVATARS[i % AVATARS.length]}
-            </Animated.Text>
-          )}
-          <View style={styles.subtitleBox}>
-            {subtitle ? (
-              <>
-                <Text style={styles.subSpeaker}>{subtitle.speaker}</Text>
-                <Text style={styles.subText}>{subtitle.text}</Text>
-              </>
-            ) : (
-              <Text style={styles.subHint}>{t(played ? "sceneAnswer" : "sceneHint")}</Text>
-            )}
-          </View>
-        </View>
+        <SceneStage scene={item} activeLine={activeLine} hint={t(played ? "sceneAnswer" : "sceneHint")} />
 
         <Button
           title={t(playing ? "playing" : played ? "watchAgain" : "playScene")}
@@ -179,29 +136,3 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
     </Screen>
   );
 }
-
-const styles = themedStyles(() => StyleSheet.create({
-  stage: {
-    backgroundColor: md.colors.mediaStage,
-    borderRadius: md.shape.large,
-    padding: md.spacing.xl,
-    alignItems: "center",
-    marginTop: md.spacing.lg,
-    marginBottom: md.spacing.lg,
-    minHeight: 220,
-    justifyContent: "center",
-  },
-  avatar: { fontSize: 88 },
-  subtitleBox: {
-    marginTop: md.spacing.lg,
-    minHeight: 70,
-    width: "100%",
-    backgroundColor: md.colors.mediaScrim,
-    borderRadius: md.shape.medium,
-    padding: md.spacing.lg,
-    justifyContent: "center",
-  },
-  subSpeaker: { color: md.colors.tertiaryContainer, fontWeight: "800", fontSize: md.typescale.labelLarge.fontSize },
-  subText: { color: md.colors.onMedia, fontSize: md.typescale.bodyLarge.fontSize, marginTop: 2, lineHeight: md.typescale.bodyLarge.fontSize * 1.3 },
-  subHint: { color: md.colors.onMediaVariant, fontSize: md.typescale.bodyLarge.fontSize, textAlign: "center" },
-}));

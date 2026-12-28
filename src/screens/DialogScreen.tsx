@@ -5,30 +5,24 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { ChoiceList } from "../components/ChoiceList";
 import { DoneCard } from "../components/DoneCard";
 import { speakSequence, stopSpeaking } from "../speech/speech";
-import { dialogs } from "../data/content";
 import { md, themedStyles } from "../theme";
-import { shuffle, shuffleChoices } from "../util";
-import { filterByLevel } from "../data/level";
-import { getLevelFilter } from "../progress/preferences";
+import { shuffleChoices } from "../util";
+import { mistakeCount, noteAnswer, pickSession } from "../progress/practice";
 import { recordActivity } from "../progress/store";
 import { useLanguage } from "../i18n/useLanguage";
 
 const SESSION_SIZE = 4;
 
-function newSession() {
-  const pool = filterByLevel(dialogs, (item) => [...item.lines.map((l) => l.text), item.question], getLevelFilter());
-  return shuffle(pool).slice(0, SESSION_SIZE);
-}
-
-export function DialogScreen({ onBack }: { onBack: () => void }) {
+export function DialogScreen({ onBack, mistakesOnly = false }: { onBack: () => void; mistakesOnly?: boolean }) {
   const { t } = useLanguage();
-  const [session, setSession] = useState(newSession);
+  const [session, setSession] = useState(() => pickSession("dialog", SESSION_SIZE, mistakesOnly));
   const [i, setI] = useState(0);
   const [activeLine, setActiveLine] = useState(-1); // -1 = not playing
   const [picked, setPicked] = useState<number | null>(null);
   const [showText, setShowText] = useState(false);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const repeating = useRef(false); // the answers were just shown, so a right one proves nothing
   const cancelPlay = useRef<() => void>(stopSpeaking);
 
   const item = session[i];
@@ -55,7 +49,9 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
 
   function choose(index: number) {
     setPicked(index);
-    if (index === choices.answer) setScore((s) => s + 1);
+    const right = index === choices.answer;
+    if (right) setScore((s) => s + 1);
+    if (!right || !repeating.current) noteAnswer("dialog", item, right);
     recordActivity();
   }
 
@@ -85,11 +81,16 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
         <DoneCard
           score={score}
           total={session.length}
+          mistakesLeft={mistakesOnly ? mistakeCount("dialog") : undefined}
           onNew={() => {
-            setSession(newSession());
+            repeating.current = false;
+            setSession(pickSession("dialog", SESSION_SIZE, mistakesOnly));
             restart();
           }}
-          onRestart={restart}
+          onRestart={() => {
+            repeating.current = true;
+            restart();
+          }}
           onBack={onBack}
         />
       </Screen>

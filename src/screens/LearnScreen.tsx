@@ -6,6 +6,7 @@ import { ChoiceList } from "../components/ChoiceList";
 import { SpeakCheck } from "../components/SpeakCheck";
 import { WordArrange } from "../components/WordArrange";
 import { speak, stopSpeaking } from "../speech/speech";
+import { phraseMeaning } from "../data/meanings";
 import { phrases, Phrase } from "../data/phrases";
 import { markLearned, newIds, dueIds } from "../progress/store";
 import { getLevelFilter } from "../progress/preferences";
@@ -167,9 +168,9 @@ function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
 
 /* ── STEP 3: READ ───────────────────────────────────────── */
 function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [picked, setPicked] = useState<number | null>(null);
-  const [choices] = useState(() => withDistractors(phrase, (p) => p.meaning));
+  const [choices] = useState(() => withDistractors(phrase, (p) => phraseMeaning(p, lang)));
 
   useEffect(() => {
     const timer = setTimeout(() => speak(phrase.english), 200);
@@ -194,7 +195,7 @@ function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
 
 /* ── STEP 4: WRITE (select tiles) ───────────────────────── */
 function WriteStep({ phrase, onNext }: { phrase: Phrase; onNext: (correct: boolean) => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [result, setResult] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -205,7 +206,7 @@ function WriteStep({ phrase, onNext }: { phrase: Phrase; onNext: (correct: boole
   return (
     <Card style={{ marginTop: md.spacing.lg }}>
       <H2>✏️ {t("stepBuild")}</H2>
-      <Body style={{ color: md.colors.onSurfaceVariant }}>{t("meaningLabel")} {phrase.meaning}</Body>
+      <Body style={{ color: md.colors.onSurfaceVariant }}>{t("meaningLabel")} {phraseMeaning(phrase, lang)}</Body>
       <Button title={t("hearIt")} icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm, marginBottom: md.spacing.lg }} />
       <WordArrange
         sentence={phrase.english}

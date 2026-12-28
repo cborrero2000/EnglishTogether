@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from "react-native";
 import { Body, Button, Pill } from "./UI";
 import { md, themedStyles } from "../theme";
 import { useLanguage } from "../i18n/useLanguage";
-import { isRecognitionAvailable, matchScore, missingWords, PASS_SCORE } from "../speech/speech";
+import { isRecognitionAvailable, matchScore, missingWords, PASS_SCORE, speak, stopSpeaking } from "../speech/speech";
+import { playRecording } from "../speech/recording";
 import { useRecognizer } from "../speech/useRecognizer";
 
 /**
@@ -26,6 +27,11 @@ export function SpeakCheck({ target, onResult }: { target: string; onResult?: (p
   const passed = score != null && score >= PASS_SCORE;
   const close = score != null && !passed && score >= 0.4;
   const missed = score != null && !passed ? missingWords(target, mic.heard) : [];
+
+  function compare() {
+    stopSpeaking();
+    playRecording(mic.recording!, () => speak(target));
+  }
 
   function start() {
     setScore(null);
@@ -57,6 +63,15 @@ export function SpeakCheck({ target, onResult }: { target: string; onResult?: (p
             <Body style={{ marginTop: md.spacing.sm }}>
               {t("focusWords")} <Text style={styles.missed}>{missed.join(", ")}</Text>
             </Body>
+          )}
+          {mic.recording && (
+            <Button
+              title={t("hearYourself")}
+              icon="👂"
+              variant="neutral"
+              onPress={compare}
+              style={{ marginTop: md.spacing.md }}
+            />
           )}
         </View>
       )}

@@ -11,12 +11,14 @@ const ERROR_TEXT: Record<string, StringKey> = {
 
 /**
  * One "tap and speak" button's worth of state. `onFinal` is called once per
- * attempt with what was heard; `error` is a message to show the learner.
+ * attempt with what was heard; `error` is a message to show the learner;
+ * `recording` is where their own voice was saved, if the device can do that.
  */
 export function useRecognizer(onFinal: (transcript: string) => void) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [error, setError] = useState<StringKey | null>(null);
+  const [recording, setRecording] = useState<string | null>(null);
   const handle = useRef<RecognitionHandle | null>(null);
   const callback = useRef(onFinal);
   callback.current = onFinal;
@@ -29,6 +31,7 @@ export function useRecognizer(onFinal: (transcript: string) => void) {
     handle.current = null;
     setListening(false);
     setHeard("");
+    setRecording(null);
     setError(null);
   }
 
@@ -45,6 +48,7 @@ export function useRecognizer(onFinal: (transcript: string) => void) {
       },
       onError: (code) => setError(ERROR_TEXT[code] ?? "micFailed"),
       onEnd: () => setListening(false),
+      onRecording: setRecording,
     });
     if (!handle.current) {
       setListening(false);
@@ -52,5 +56,5 @@ export function useRecognizer(onFinal: (transcript: string) => void) {
     }
   }
 
-  return { listening, heard, error, start, stop: () => handle.current?.stop(), reset };
+  return { listening, heard, error, recording, start, stop: () => handle.current?.stop(), reset };
 }

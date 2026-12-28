@@ -10,6 +10,8 @@ Runs on phone, tablet, and web. Located at `C:\Repo\claude\EnglishTogether`.
 - **UI kit**: `src/components/UI.tsx` — reusable components built on the theme tokens.
 - **Speech**: `src/speech/speech.ts` — TTS (auto-picks best voice) + STT (native: expo-speech-recognition; web: Web Speech API).
 - **Progress/SRS**: `src/progress/store.ts` — Leitner spaced-repetition, persisted via AsyncStorage / localStorage.
+- **Practice sessions + mistakes**: `src/progress/practice.ts` — picks items for the practice modes and remembers wrong answers.
+- **Languages**: UI text in `src/i18n/strings.ts` (en, ko) and `es.ts` (es); phrase meanings in `src/data/meanings.ts`. Add every new text in all three.
 - **Content**: `src/data/` — 100 items per mode, split into typed files (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`).
 
 ## Design System — MANDATORY RULES

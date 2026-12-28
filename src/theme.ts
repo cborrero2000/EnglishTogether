@@ -48,7 +48,9 @@ const lightColors = {
 
   /* --- Extended: media / video stage (always dark, any theme) --- */
   mediaBackground:   "#000000",
-  mediaStage:        "#1E2A2A",
+  mediaStage:        "#1F3A44",
+  mediaFloor:        "#3A4A42",
+  mediaAccent:       "#FFDEA5",
   mediaScrim:        "rgba(0,0,0,0.35)",
   onMedia:           "#FFFFFF",
   onMediaVariant:    "#B8C2C2",
@@ -111,6 +113,8 @@ const darkColors: typeof lightColors = {
   // The video stage is dark in both schemes.
   mediaBackground: lightColors.mediaBackground,
   mediaStage:      lightColors.mediaStage,
+  mediaFloor:      lightColors.mediaFloor,
+  mediaAccent:     lightColors.mediaAccent,
   mediaScrim:      lightColors.mediaScrim,
   onMedia:         lightColors.onMedia,
   onMediaVariant:  lightColors.onMediaVariant,

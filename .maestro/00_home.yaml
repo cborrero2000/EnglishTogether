@@ -4,6 +4,7 @@ name: "Home Screen"
 - launchApp:
     clearState: false
 - assertVisible: "English Together"
+- assertVisible: "Today.s goal.*"
 - assertVisible: "STUDY"
 - scrollUntilVisible:
     element: "Learn.*"
@@ -11,6 +12,8 @@ name: "Home Screen"
     element: "Recall.*"
 - scrollUntilVisible:
     element: "Daily Review.*"
+- scrollUntilVisible:
+    element: "My Mistakes.*"
 - scrollUntilVisible:
     element: "My Progress.*"
 - scrollUntilVisible:

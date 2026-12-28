@@ -5,27 +5,22 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { ChoiceList } from "../components/ChoiceList";
 import { DoneCard } from "../components/DoneCard";
 import { speak, stopSpeaking } from "../speech/speech";
-import { listening } from "../data/content";
 import { md, themedStyles } from "../theme";
-import { shuffle, shuffleChoices } from "../util";
-import { filterByLevel } from "../data/level";
-import { getLevelFilter } from "../progress/preferences";
+import { shuffleChoices } from "../util";
+import { mistakeCount, noteAnswer, pickSession } from "../progress/practice";
 import { recordActivity } from "../progress/store";
 import { useLanguage } from "../i18n/useLanguage";
 
 const SESSION_SIZE = 8;
 
-function newSession() {
-  return shuffle(filterByLevel(listening, (item) => [item.say], getLevelFilter())).slice(0, SESSION_SIZE);
-}
-
-export function ListeningScreen({ onBack }: { onBack: () => void }) {
+export function ListeningScreen({ onBack, mistakesOnly = false }: { onBack: () => void; mistakesOnly?: boolean }) {
   const { t } = useLanguage();
-  const [session, setSession] = useState(newSession);
+  const [session, setSession] = useState(() => pickSession("listening", SESSION_SIZE, mistakesOnly));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const repeating = useRef(false); // the answers were just shown, so a right one proves nothing
   const scrollRef = useRef<ScrollView>(null);
 
   const item = session[i];
@@ -41,7 +36,9 @@ export function ListeningScreen({ onBack }: { onBack: () => void }) {
 
   function choose(index: number) {
     setPicked(index);
-    if (index === choices.answer) setScore((s) => s + 1);
+    const right = index === choices.answer;
+    if (right) setScore((s) => s + 1);
+    if (!right || !repeating.current) noteAnswer("listening", item, right);
     recordActivity();
     requestAnimationFrame(() => {
       scrollRef.current?.scrollToEnd({ animated: true });
@@ -71,11 +68,16 @@ export function ListeningScreen({ onBack }: { onBack: () => void }) {
         <DoneCard
           score={score}
           total={session.length}
+          mistakesLeft={mistakesOnly ? mistakeCount("listening") : undefined}
           onNew={() => {
-            setSession(newSession());
+            repeating.current = false;
+            setSession(pickSession("listening", SESSION_SIZE, mistakesOnly));
             restart();
           }}
-          onRestart={restart}
+          onRestart={() => {
+            repeating.current = true;
+            restart();
+          }}
           onBack={onBack}
         />
       </Screen>
@@ -137,7 +139,7 @@ export function ListeningScreen({ onBack }: { onBack: () => void }) {
 
 const styles = themedStyles(() => StyleSheet.create({
   bigButton: { alignSelf: "stretch", minHeight: 76 },
-  bigIcon: { fontSize: md.typescale.displaySmall.fontSize, marginRight: md.spacing.md },
+  bigIcon: { fontSize: md.typescale.displaySmall.fontSize },
   bigText: { fontSize: md.typescale.titleLarge.fontSize, lineHeight: md.typescale.titleLarge.lineHeight },
   footer: {
     borderTopWidth: 1,

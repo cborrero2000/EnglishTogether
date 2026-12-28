@@ -6,6 +6,8 @@ name: "Settings"
 - tapOn: ".*Settings"
 - assertVisible: "Difficulty Level"
 - scrollUntilVisible:
+    element: "Remind me every day"
+- scrollUntilVisible:
     element: "Dark"
     centerElement: true
 - tapOn: "Dark"

@@ -5,6 +5,7 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { SpeakCheck } from "../components/SpeakCheck";
 import { WordArrange } from "../components/WordArrange";
 import { speak, stopSpeaking, isRecognitionAvailable } from "../speech/speech";
+import { phraseMeaning } from "../data/meanings";
 import { phrases, Phrase, phraseById } from "../data/phrases";
 import { dueIds, newIds, recordResult, learnedCount } from "../progress/store";
 import { getLevelFilter } from "../progress/preferences";
@@ -108,7 +109,7 @@ export function RecallScreen({ onBack }: { onBack: () => void }) {
 }
 
 function RecallCard({ phrase, onResult }: { phrase: Phrase; onResult: (ok: boolean) => void }) {
-  const { t, topic } = useLanguage();
+  const { t, topic, lang } = useLanguage();
   const [tileResult, setTileResult] = useState<boolean | null>(null);
 
   useEffect(() => () => stopSpeaking(), []);
@@ -118,7 +119,7 @@ function RecallCard({ phrase, onResult }: { phrase: Phrase; onResult: (ok: boole
       <Pill text={topic(phrase.topic)} />
       <H2 style={{ marginTop: md.spacing.sm }}>{t("recallQuestion")}</H2>
       <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, fontSize: md.typescale.bodyLarge.fontSize + 2 }}>
-        {phrase.meaning}
+        {phraseMeaning(phrase, lang)}
       </Body>
 
       <Button

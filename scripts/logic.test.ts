@@ -21,11 +21,15 @@ g.speechSynthesis = {
 };
 const load = (Module as any)._load;
 (Module as any)._load = (id: string, ...rest: any[]) =>
-  id === "react-native" ? { Platform: { OS: "web" }, Dimensions: { get: () => ({ width: 400 }) } } : id === "expo-speech" ? {} : load(id, ...rest);
+  id === "react-native" ? { Platform: { OS: "web" }, AppState: { currentState: "active" }, Dimensions: { get: () => ({ width: 400 }) } } : id === "expo-speech" ? {} : load(id, ...rest);
 
 const speech = require("../src/speech/speech") as typeof import("../src/speech/speech");
 const store = require("../src/progress/store") as typeof import("../src/progress/store");
 const { STRINGS, TOPICS_KO, translate } = require("../src/i18n/strings") as typeof import("../src/i18n/strings");
+const { ES, TOPICS_ES } = require("../src/i18n/es") as typeof import("../src/i18n/es");
+const practice = require("../src/progress/practice") as typeof import("../src/progress/practice");
+const backup = require("../src/progress/backup") as typeof import("../src/progress/backup");
+const prefs = require("../src/progress/preferences") as typeof import("../src/progress/preferences");
 const { shuffleChoices } = require("../src/util") as typeof import("../src/util");
 const { phrases } = require("../src/data/phrases") as typeof import("../src/data/phrases");
 const { md, setColorScheme, themedStyles } = require("../src/theme") as typeof import("../src/theme");
@@ -64,13 +68,15 @@ test("shuffled choices keep track of the answer", () => {
   }
 });
 
-test("Korean has every text, with the same placeholders", () => {
+test("Korean and Spanish have every text, with the same placeholders", () => {
   const names = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
   for (const [key, s] of Object.entries(STRINGS)) {
     assert.ok(s.ko.trim(), key);
     assert.equal(names(s.ko), names(s.en), key);
+    assert.ok(ES[key as keyof typeof ES].trim(), key);
+    assert.equal(names(ES[key as keyof typeof ES]), names(s.en), key);
   }
-  for (const p of phrases) assert.ok(TOPICS_KO[p.topic], p.topic);
+  for (const p of phrases) assert.ok(TOPICS_KO[p.topic] && TOPICS_ES[p.topic], p.topic);
   assert.equal(translate("percentCorrect", "en", { pct: 50 }), "50% correct");
 });
 
@@ -207,4 +213,60 @@ test("light and dark: styles follow the scheme and text is readable (WCAG AA)", 
   }
   setColorScheme("light");
   assert.equal(seen.size, 2);
+});
+
+test("mistakes: wrong answers come back until answered right", async () => {
+  await practice.initMistakes();
+  const [a, b] = practice.pickSession("listening", 2);
+  await practice.noteAnswer("listening", a, true);
+  assert.equal(practice.mistakeCount("listening"), 0);
+  await practice.noteAnswer("listening", a, false);
+  await practice.noteAnswer("listening", a, false);
+  await practice.noteAnswer("listening", b, false);
+  assert.equal(practice.mistakeCount("listening"), 2, "each listed once");
+  assert.equal(practice.mistakeCount("dialog"), 0);
+  await practice.initMistakes(); // as after closing the app
+  await practice.noteAnswer("listening", a, true);
+  assert.deepEqual(practice.pickSession("listening", 8, true), [b]);
+  for (const mode of practice.PRACTICE_MODES) {
+    const items = practice.pickSession(mode, 9999);
+    for (const x of items) await practice.noteAnswer(mode, x as never, false);
+    assert.equal(practice.mistakeCount(mode), items.length, `${mode}: every item has its own id`);
+  }
+});
+
+test("daily goal: practice time is counted per day", async () => {
+  mock.timers.enable({ apis: ["Date"], now: new Date(2027, 0, 5, 23, 50).getTime() });
+  try {
+    for (let n = 0; n < 25; n++) await store.addPracticeSeconds(5);
+    assert.equal(store.practiceMinutesToday(), 2);
+    mock.timers.setTime(new Date(2027, 0, 6, 0, 5).getTime());
+    assert.equal(store.practiceMinutesToday(), 0);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("backup: restores everything, and refuses other or damaged files", async () => {
+  await prefs.setGoalMinutes(20);
+  await store.recordResult("p7", true);
+  const wrong = practice.mistakeCount("dialog");
+  const file = await backup.makeBackup();
+  await store.resetProgress();
+  await prefs.setGoalMinutes(5);
+  saved.set(practice.MISTAKES_KEY, "{}");
+  await practice.initMistakes();
+  assert.equal(store.getProgress("p7"), undefined);
+
+  await backup.applyBackup(backup.readBackup(file)!);
+  assert.equal(store.getProgress("p7")?.box, 1);
+  assert.equal(prefs.getGoalMinutes(), 20);
+  assert.equal(practice.mistakeCount("dialog"), wrong);
+
+  const broken = JSON.parse(file);
+  broken.data.et_progress_v1 = '{"p7":{"id":"p7","box":"high"}}';
+  for (const bad of ["", "hello", "[]", '{"app":"other","data":{}}', JSON.stringify(broken)]) assert.equal(backup.readBackup(bad), null, bad);
+  const extra = JSON.parse(file);
+  extra.data.something_else = "x";
+  assert.ok(!("something_else" in backup.readBackup(JSON.stringify(extra))!));
 });

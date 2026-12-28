@@ -7,12 +7,14 @@ import { useLanguage } from "../i18n/useLanguage";
 export function DoneCard({
   score,
   total,
+  mistakesLeft,
   onNew,
   onRestart,
   onBack,
 }: {
   score: number;
   total: number;
+  mistakesLeft?: number; // set when practicing mistakes: how many are still on the list
   onNew: () => void; // a fresh set of questions
   onRestart: () => void; // the same questions again
   onBack: () => void;
@@ -32,7 +34,15 @@ export function DoneCard({
         {score} / {total}
       </Text>
       <Body style={{ color: md.colors.onSurfaceVariant }}>{t("percentCorrect", { pct })}</Body>
-      <Button title={t("newQuestions")} onPress={onNew} style={{ marginTop: md.spacing.lg, alignSelf: "stretch" }} />
+      {mistakesLeft === 0 ? (
+        <Body style={{ marginTop: md.spacing.lg, textAlign: "center" }}>{t("mistakesCleared")}</Body>
+      ) : (
+        <Button
+          title={mistakesLeft ? t("mistakesMore", { n: mistakesLeft }) : t("newQuestions")}
+          onPress={onNew}
+          style={{ marginTop: md.spacing.lg, alignSelf: "stretch" }}
+        />
+      )}
       <Button
         title={t("sameQuestions")}
         icon="🔁"

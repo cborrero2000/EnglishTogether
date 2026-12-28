@@ -2,7 +2,7 @@
   "expo": {
     "name": "English Together",
     "slug": "english-together",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
@@ -15,7 +15,8 @@
         "backgroundColor": "#0E7C66"
       },
       "package": "com.cborr.englishtogether",
-      "versionCode": 3
+      "versionCode": 4,
+      "permissions": ["android.permission.USE_EXACT_ALARM"]
     },
     "web": {
       "bundler": "metro",
@@ -43,7 +44,16 @@
           "backgroundColor": "#0E7C66"
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0E7C66"
+        }
+      ],
+      "expo-asset"
     ]
   }
 }

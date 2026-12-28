@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getUiLanguage, setUiLanguage, initPreferences, UiLanguage } from "../progress/preferences";
+import { refreshReminder } from "../progress/reminder";
 import { Params, StringKey, translate, translateTopic } from "./strings";
 
 type Listener = () => void;
@@ -30,6 +31,7 @@ export function useLanguage(): {
   function setLang(next: UiLanguage) {
     setUiLanguage(next).then(() => {
       listeners.forEach((l) => l());
+      refreshReminder().catch(() => {});
     });
   }
 

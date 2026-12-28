@@ -3,6 +3,7 @@ export type ScreenName =
   | "learn"
   | "recall"
   | "review"
+  | "mistakes"
   | "progress"
   | "listening"
   | "speaking"

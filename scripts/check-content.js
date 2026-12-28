@@ -6,6 +6,7 @@ import { conversations } from "../src/data/conversations";
 import { scenes } from "../src/data/scenes";
 import { phrases, distractorWords } from "../src/data/phrases";
 import { classifyByLongestText } from "../src/data/level";
+import { phraseMeaning } from "../src/data/meanings";
 import { isAcceptableReply } from "../src/speech/scoring";
 
 const problems = [];
@@ -74,6 +75,16 @@ phrases.forEach((p) => { sentence(p.id, p.english); sentence(p.id, p.meaning); }
 if (new Set(phrases.map((p) => p.id)).size !== phrases.length) bad("phrases", "duplicate id");
 unique("phrases", phrases.map((p) => p.english));
 unique("phrase meanings", phrases.map((p) => p.meaning));
+for (const lang of ["ko", "es"]) {
+  const seen = new Set();
+  phrases.forEach((p) => {
+    const m = phraseMeaning(p, lang);
+    text(`${p.id} ${lang}`, m);
+    if (m === p.meaning) bad(p.id, `no ${lang} meaning`);
+    if (seen.has(m)) bad(p.id, `same ${lang} meaning as another phrase: "${m}"`);
+    seen.add(m);
+  });
+}
 
 const share = (list, get) => {
   const n = list.filter((x) => classifyByLongestText(get(x)) === "beginner").length;

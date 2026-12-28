@@ -7,6 +7,8 @@ name: "Talk Back"
     element: "Talk Back.*"
     centerElement: true
 - tapOn: "Talk Back.*"
+- assertVisible: "What would you say.*"
+- tapOn: "Show an example"
 - assertVisible: "You could say:"
 - tapOn: "Hear it again"
 - scrollUntilVisible:

@@ -37,7 +37,6 @@ const styles = themedStyles(() => StyleSheet.create({
   video: {
     width: "100%",
     height: 220,
-    borderRadius: md.shape.large,
     backgroundColor: md.colors.mediaBackground,
   },
 }));

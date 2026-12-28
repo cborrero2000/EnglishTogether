@@ -1,3 +1,4 @@
+import { stopRecordingPlayback } from "./recording";
 import { Platform } from "react-native";
 import * as Speech from "expo-speech";
 import { getItem, setItem } from "../progress/storage";
@@ -305,6 +306,7 @@ function speakNative(text: string, token: number, finish: () => void, opts?: Spe
 
 export function stopSpeaking() {
   speakToken++; // cancel any speak still waiting on its settle delay
+  stopRecordingPlayback();
   if (Platform.OS === "web") {
     const synth = (globalThis as any).speechSynthesis;
     if (synth) {
@@ -333,6 +335,8 @@ export type RecognitionHandlers = {
   onResult: (transcript: string, isFinal: boolean) => void;
   onError: (code: string) => void;
   onEnd: () => void;
+  /** Where the learner's own voice was saved. May arrive just after onEnd, or never. */
+  onRecording?: (uri: string) => void;
 };
 
 /**
@@ -399,6 +403,14 @@ export function startRecognition(handlers: RecognitionHandlers): RecognitionHand
 }
 
 /* ---- native (phone / tablet) via expo-speech-recognition ---- */
+
+// Some recognizers cannot work while the audio is also being saved. After one
+// such failure the app stops saving, so checking speech always comes first.
+let canRecord = true;
+let silentTries = 0; // in a row, while saving: two mean the recognizer may not be hearing
+const NOT_RECORDING_FAULT = ["no-speech", "speech-timeout", "network", "not-allowed"];
+let dropRecordingListener: (() => void) | null = null;
+
 function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandle | null {
   const M = nativeModule();
   if (!M) return null;
@@ -414,16 +426,38 @@ function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandl
     guard.end();
   };
 
+  dropRecordingListener?.();
+  let recording = false;
+  if (handlers.onRecording && canRecord) {
+    try {
+      recording = !!M.supportsRecording();
+    } catch {}
+  }
+  if (recording) {
+    // Kept apart from the others because the file can be ready after "end".
+    const sub = M.addListener("audioend", (e: any) => {
+      if (e?.uri) handlers.onRecording?.(e.uri);
+    });
+    dropRecordingListener = () => {
+      sub.remove();
+      dropRecordingListener = null;
+    };
+  }
+
   subs.push(M.addListener("start", () => { started = true; }));
   subs.push(
     M.addListener("result", (e: any) => {
-      if (started) guard.result((e?.results?.[0]?.transcript ?? "").trim(), !!e?.isFinal);
+      if (!started) return;
+      silentTries = 0;
+      guard.result((e?.results?.[0]?.transcript ?? "").trim(), !!e?.isFinal);
     })
   );
   subs.push(
     M.addListener("error", (e: any) => {
       if (!requested || e?.error === "aborted") return;
       started = true;
+      if (recording && e?.error === "no-speech") silentTries++;
+      if (recording && (silentTries > 1 || !NOT_RECORDING_FAULT.includes(e?.error))) canRecord = false;
       guard.error(e?.error || "unknown");
     })
   );
@@ -434,7 +468,21 @@ function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandl
       if (!res?.granted) guard.error("not-allowed");
       if (!res?.granted || stopped) return close();
       requested = true;
-      M.start({ lang: "en-US", interimResults: true, continuous: false, addsPunctuation: false });
+      M.start({
+        lang: "en-US",
+        interimResults: true,
+        continuous: false,
+        addsPunctuation: false,
+        ...(recording && { recordingOptions: { persist: true, outputFileName: "attempt.wav" },
+          // While saving, the library gives up after 2 seconds of silence, even
+          // before the learner starts. This returns to the normal way of listening.
+          androidIntentOptions: {
+            EXTRA_SEGMENTED_SESSION: false,
+            EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 6000,
+            EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 6000,
+          },
+        }),
+      });
     })
     .catch(() => {
       guard.error("unknown");
@@ -449,6 +497,7 @@ function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandl
     cancel: () => {
       stopped = true;
       guard.cancel();
+      dropRecordingListener?.();
       close();
       if (requested) M.abort();
     },

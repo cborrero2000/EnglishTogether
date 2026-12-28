@@ -4,6 +4,7 @@ import { Screen, Card, Body, Button, H2, Pill } from "../components/UI";
 import { ChoiceList } from "../components/ChoiceList";
 import { ActivityHeader } from "../components/ActivityHeader";
 import { speak, stopSpeaking } from "../speech/speech";
+import { phraseMeaning } from "../data/meanings";
 import { phrases, Phrase, phraseById } from "../data/phrases";
 import { ScreenName } from "../navigation";
 import { dueIds, recordResult, learnedCount, dueCount } from "../progress/store";
@@ -118,14 +119,14 @@ export function ReviewScreen({ onBack, go }: { onBack: () => void; go: (s: Scree
 }
 
 function ReviewCard({ phrase, onResult }: { phrase: Phrase; onResult: (ok: boolean) => void }) {
-  const { t, topic } = useLanguage();
+  const { t, topic, lang } = useLanguage();
   const [cardState, setCardState] = useState<CardState>("listening");
   const [picked, setPicked] = useState<number | null>(null);
 
   // Meaning choices: 1 correct + 2 distractors
   const [choices] = useState(() => {
     const others = shuffle(phrases.filter((p) => p.id !== phrase.id)).slice(0, 2);
-    return shuffleChoices([phrase, ...others].map((p) => p.meaning), 0);
+    return shuffleChoices([phrase, ...others].map((p) => phraseMeaning(p, lang)), 0);
   });
 
   // Auto-play as soon as the card mounts

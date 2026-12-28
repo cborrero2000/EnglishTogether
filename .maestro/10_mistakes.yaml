@@ -1,0 +1,29 @@
+appId: com.cborr.englishtogether
+name: "My Mistakes"
+---
+- launchApp:
+    clearState: false
+# Give two answers; at least one mistake may appear on the list, or none if both were right.
+- scrollUntilVisible:
+    element: "Dialog & Question.*"
+    centerElement: true
+- tapOn: "Dialog & Question.*"
+- scrollUntilVisible:
+    element: ".*[?]"
+- swipe:
+    direction: UP
+- tapOn:
+    below: ".*[?]"
+    index: 0
+- tapOn:
+    text: "Back to menu"
+- scrollUntilVisible:
+    element: "My Mistakes.*"
+    direction: UP
+- tapOn: "My Mistakes.*"
+- assertVisible: "Choose what to practice.*|No mistakes to fix!"
+- takeScreenshot: "mistakes"
+- tapOn:
+    text: "Back to menu"
+    index: 0
+- assertVisible: "English Together"

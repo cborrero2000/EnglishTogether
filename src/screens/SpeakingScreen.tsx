@@ -5,23 +5,16 @@ import { ActivityHeader } from "../components/ActivityHeader";
 import { DoneCard } from "../components/DoneCard";
 import { SpeakCheck } from "../components/SpeakCheck";
 import { speak, stopSpeaking } from "../speech/speech";
-import { speaking } from "../data/content";
-import { shuffle } from "../util";
 import { md, themedStyles } from "../theme";
-import { filterByLevel } from "../data/level";
-import { getLevelFilter } from "../progress/preferences";
+import { mistakeCount, noteAnswer, pickSession } from "../progress/practice";
 import { recordActivity } from "../progress/store";
 import { useLanguage } from "../i18n/useLanguage";
 
 const SESSION_SIZE = 10;
 
-function newSession() {
-  return shuffle(filterByLevel(speaking, (item) => [item.text], getLevelFilter())).slice(0, SESSION_SIZE);
-}
-
-export function SpeakingScreen({ onBack }: { onBack: () => void }) {
+export function SpeakingScreen({ onBack, mistakesOnly = false }: { onBack: () => void; mistakesOnly?: boolean }) {
   const { t } = useLanguage();
-  const [session, setSession] = useState(newSession);
+  const [session, setSession] = useState(() => pickSession("speaking", SESSION_SIZE, mistakesOnly));
   const [i, setI] = useState(0);
   const [passed, setPassed] = useState<Set<number>>(new Set()); // sentences said well, each counted once
   const [done, setDone] = useState(false);
@@ -50,8 +43,9 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
         <DoneCard
           score={passed.size}
           total={session.length}
+          mistakesLeft={mistakesOnly ? mistakeCount("speaking") : undefined}
           onNew={() => {
-            setSession(newSession());
+            setSession(pickSession("speaking", SESSION_SIZE, mistakesOnly));
             restart();
           }}
           onRestart={restart}
@@ -84,6 +78,7 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
           target={item.text}
           onResult={(good) => {
             recordActivity();
+            noteAnswer("speaking", item, good);
             if (good) setPassed((p) => new Set(p).add(i));
           }}
         />

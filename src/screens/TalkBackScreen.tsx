@@ -6,30 +6,22 @@ import {
   speak, stopSpeaking, isRecognitionAvailable, isAcceptableReply,
 } from "../speech/speech";
 import { useRecognizer } from "../speech/useRecognizer";
-import { conversations } from "../data/content";
-import { shuffle } from "../util";
 import { md, themedStyles } from "../theme";
-import { filterByLevel } from "../data/level";
-import { getLevelFilter } from "../progress/preferences";
+import { noteAnswer, pickSession } from "../progress/practice";
 import { recordActivity } from "../progress/store";
 import { useLanguage } from "../i18n/useLanguage";
 
 const SESSION_SIZE = 3;
 const RETRY_LINE = "Excuse me, what did you say?";
 
-export function TalkBackScreen({ onBack }: { onBack: () => void }) {
+export function TalkBackScreen({ onBack, mistakesOnly = false }: { onBack: () => void; mistakesOnly?: boolean }) {
   const { t } = useLanguage();
-  const [session] = useState(() => {
-    const pool = filterByLevel(
-      conversations,
-      (item) => item.steps.flatMap((s) => [s.prompt, s.expect]),
-      getLevelFilter()
-    );
-    return shuffle(pool).slice(0, SESSION_SIZE);
-  });
+  const [session] = useState(() => pickSession("talkback", SESSION_SIZE, mistakesOnly));
   const [convoIdx, setConvoIdx] = useState(0);
   const [step, setStep] = useState(0);
   const [result, setResult] = useState<"good" | "retry" | null>(null);
+  const [showExample, setShowExample] = useState(false);
+  const answers = useRef({ right: 0, wrong: 0 }); // in this conversation, to know if it needs more practice
   const [typed, setTyped] = useState("");
   const [finished, setFinished] = useState(false);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -52,10 +44,13 @@ export function TalkBackScreen({ onBack }: { onBack: () => void }) {
   function evaluate(said: string) {
     recordActivity();
     if (isAcceptableReply(current.accept, current.expect, said)) {
+      answers.current.right++;
       setResult("good");
       speak("Great!", { voice: "b", onDone: () => { advanceTimer.current = setTimeout(advance, 300); } });
     } else {
+      answers.current.wrong++;
       setResult("retry");
+      setShowExample(true);
       speak(RETRY_LINE, { voice: "b" });
     }
   }
@@ -64,6 +59,8 @@ export function TalkBackScreen({ onBack }: { onBack: () => void }) {
     mic.reset();
     setResult(null);
     setTyped("");
+    setShowExample(false);
+    if (nextStep === 0) answers.current = { right: 0, wrong: 0 };
     setFinished(false);
     setStep(nextStep);
   }
@@ -72,6 +69,9 @@ export function TalkBackScreen({ onBack }: { onBack: () => void }) {
     if (step + 1 < convo.steps.length) return goTo(step + 1);
     stopSpeaking();
     mic.reset();
+    const { right, wrong } = answers.current;
+    if (wrong > 0) noteAnswer("talkback", convo, false);
+    else if (right === convo.steps.length) noteAnswer("talkback", convo, true);
     setFinished(true);
   }
 
@@ -143,8 +143,22 @@ export function TalkBackScreen({ onBack }: { onBack: () => void }) {
         </Card>
 
         <Card style={{ marginTop: md.spacing.lg, backgroundColor: md.colors.background }}>
-          <Text style={styles.hintLabel}>{t("youCouldSay")}</Text>
-          <Text style={styles.hint}>“{current.expect}”</Text>
+          {showExample ? (
+            <>
+              <Text style={styles.hintLabel}>{t("youCouldSay")}</Text>
+              <Text style={styles.hint}>“{current.expect}”</Text>
+            </>
+          ) : (
+            <>
+              <Body>{t("talkThink")}</Body>
+              <Button
+                title={t("showExample")}
+                variant="ghost"
+                onPress={() => setShowExample(true)}
+                style={{ marginTop: md.spacing.md }}
+              />
+            </>
+          )}
         </Card>
 
         {isRecognitionAvailable() ? (

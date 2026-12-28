@@ -3,8 +3,10 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import { Screen, H1, Body } from "../components/UI";
 import { md, isLargeScreen, themedStyles } from "../theme";
 import { ScreenName } from "../navigation";
-import { initProgress, learnedCount, dueCount } from "../progress/store";
+import { initProgress, learnedCount, dueCount, practiceMinutesToday, streakDays } from "../progress/store";
 import { phrases } from "../data/phrases";
+import { getGoalMinutes } from "../progress/preferences";
+import { GoalRing } from "../components/GoalRing";
 import { useLanguage } from "../i18n/useLanguage";
 import { StringKey } from "../i18n/strings";
 
@@ -20,6 +22,7 @@ const SECTION_LEARN: TileConfig[] = [
   { key: "learn",    icon: "🌱", titleKey: "tileLearnTitle",    descKey: "tileLearnDesc",    accent: "primary" },
   { key: "recall",   icon: "🧠", titleKey: "tileRecallTitle",   descKey: "tileRecallDesc",   accent: "accentPurple" },
   { key: "review",   icon: "☀️", titleKey: "tileReviewTitle",   descKey: "tileReviewDesc",   accent: "tertiary" },
+  { key: "mistakes", icon: "🩹", titleKey: "tileMistakesTitle", descKey: "tileMistakesDesc", accent: "error" },
   { key: "progress", icon: "📈", titleKey: "tileProgressTitle", descKey: "tileProgressDesc", accent: "accentBlue" },
 ];
 
@@ -35,6 +38,9 @@ export function HomeScreen({ go }: { go: (s: ScreenName) => void }) {
   const [learned, setLearned] = useState(0);
   const [due, setDue] = useState(0);
   const { t } = useLanguage();
+  const goal = getGoalMinutes();
+  const minutes = practiceMinutesToday();
+  const streak = streakDays();
 
   useEffect(() => {
     initProgress().then(() => {
@@ -68,6 +74,16 @@ export function HomeScreen({ go }: { go: (s: ScreenName) => void }) {
             </Pressable>
           </View>
           <Body style={styles.subtitle}>{t("appSubtitle")}</Body>
+        </View>
+
+        {/* ── Daily goal ────────────────────────────────── */}
+        <View style={styles.goalRow} accessible accessibilityLabel={`${t("goalTitle")}. ${t("goalToday", { n: minutes, total: goal })}`}>
+          <GoalRing share={minutes / goal} label={minutes >= goal ? "✓" : String(minutes)} />
+          <View style={styles.goalText}>
+            <Text style={styles.goalTitle}>{t(minutes >= goal ? "goalDone" : "goalTitle")}</Text>
+            <Text style={styles.goalDetail}>{t("goalToday", { n: minutes, total: goal })}</Text>
+            {streak > 0 && <Text style={styles.goalDetail}>{t("goalStreak", { n: streak })}</Text>}
+          </View>
         </View>
 
         {/* ── Progress stats ────────────────────────────── */}
@@ -183,6 +199,21 @@ const styles = themedStyles(() => StyleSheet.create({
     fontWeight: "700",
     color: md.colors.onSurface,
   },
+
+  /* Daily goal */
+  goalRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: md.elevation.level1,
+    borderRadius: md.shape.large,
+    borderWidth: 1,
+    borderColor: md.colors.outlineVariant,
+    padding: md.spacing.lg,
+    marginBottom: md.spacing.md,
+  },
+  goalText: { flex: 1, marginLeft: md.spacing.lg },
+  goalTitle: { ...md.typescale.titleMedium, fontWeight: "800", color: md.colors.onSurface },
+  goalDetail: { ...md.typescale.bodyMedium, color: md.colors.onSurfaceVariant },
 
   /* Stats row */
   statsRow: {

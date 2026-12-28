@@ -5,7 +5,7 @@ Runs on **phone, tablet, and computer** — one codebase (Expo / React Native + 
 
 ## Study with spaced repetition
 
-**Learn** teaches new phrases (listen, speak, read, build), **Recall** and **Daily Review** bring them back when they are due, and **My Progress** shows the streak and topics.
+**Learn** teaches new phrases (listen, speak, read, build), **Recall** and **Daily Review** bring them back when they are due, **My Mistakes** collects what was answered wrong in the practice modes, and **My Progress** shows the streak and topics. Home shows a daily goal in minutes; Settings has the goal, a daily reminder (phones), and a progress backup file.
 
 ## Five practice modes
 
@@ -40,4 +40,4 @@ maestro test .maestro/   # UI tests on a connected phone (app installed)
 
 ## Editing the content
 
-Lesson content lives in **`src/data/`**, one typed file per mode (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`). Add or change items there, then run `npm run check:content`. Answer choices are shuffled in the app, so the order in the file does not matter. A scene can also have a real `.mp4` URL in its `video` field.
+Lesson content lives in **`src/data/`**, one typed file per mode (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`). `meanings.ts` has each phrase in Korean and Spanish. Add or change items there, then run `npm run check:content`. Answer choices are shuffled in the app, so the order in the file does not matter. A scene can also have a real `.mp4` URL in its `video` field.
