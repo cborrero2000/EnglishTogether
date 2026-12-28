@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { BackHandler, StyleSheet } from "react-native";
-import { md } from "./src/theme";
+import { Appearance, BackHandler, Platform, StyleSheet, useColorScheme, useWindowDimensions } from "react-native";
+import { md, setColorScheme, themedStyles } from "./src/theme";
 import { initProgress } from "./src/progress/store";
 import { ScreenName } from "./src/navigation";
 import { HomeScreen }     from "./src/screens/HomeScreen";
@@ -18,11 +18,28 @@ import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { ProgressScreen } from "./src/screens/ProgressScreen";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { initSpeech, stopSpeaking } from "./src/speech/speech";
-import { initPreferences, hasSeenOnboarding, setOnboardingSeen } from "./src/progress/preferences";
+import {
+  initPreferences,
+  hasSeenOnboarding,
+  setOnboardingSeen,
+  getThemeMode,
+  onThemeModeChange,
+} from "./src/progress/preferences";
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenName>("home");
   const [ready, setReady] = useState(false);
+  useWindowDimensions(); // re-render on rotate / fold so layouts pick phone or wide again
+
+  const themeMode = useSyncExternalStore(onThemeModeChange, getThemeMode, getThemeMode);
+  const deviceScheme = useColorScheme();
+  const scheme = themeMode !== "auto" ? themeMode : deviceScheme === "dark" ? "dark" : "light";
+  setColorScheme(scheme); // before the screens below read any color
+
+  // Tell the system too, so its navigation bar and keyboard match a choice made in Settings.
+  useEffect(() => {
+    if (ready && Platform.OS !== "web") Appearance.setColorScheme(themeMode === "auto" ? "unspecified" : themeMode);
+  }, [ready, themeMode]);
 
   useEffect(() => {
     initSpeech();
@@ -57,12 +74,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.root} edges={["top","left","right","bottom"]}>
-        <StatusBar style="dark" />
+        <StatusBar style={scheme === "dark" ? "light" : "dark"} />
         {screen === "onboarding" && <OnboardingScreen onDone={finishOnboarding} />}
         {screen === "home"      && <HomeScreen go={go} />}
         {screen === "learn"     && <LearnScreen onBack={back} />}
         {screen === "recall"    && <RecallScreen onBack={back} />}
-        {screen === "review"    && <ReviewScreen onBack={back} />}
+        {screen === "review"    && <ReviewScreen onBack={back} go={go} />}
         {screen === "progress"  && <ProgressScreen onBack={back} />}
         {screen === "listening" && <ListeningScreen onBack={back} />}
         {screen === "speaking"  && <SpeakingScreen onBack={back} />}
@@ -75,6 +92,6 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: md.colors.background },
-});
+}));

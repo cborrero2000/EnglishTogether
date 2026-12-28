@@ -1,84 +1,79 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Screen, Card, Body, Button, ChoiceButton, H2 } from "../components/UI";
+import { Screen, Card, Body, Button, H2 } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
+import { ChoiceList } from "../components/ChoiceList";
 import { DoneCard } from "../components/DoneCard";
-import { speak, stopSpeaking } from "../speech/speech";
+import { speakSequence, stopSpeaking } from "../speech/speech";
 import { dialogs } from "../data/content";
-import { md } from "../theme";
-import { shuffle } from "../util";
+import { md, themedStyles } from "../theme";
+import { shuffle, shuffleChoices } from "../util";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
+import { recordActivity } from "../progress/store";
+import { useLanguage } from "../i18n/useLanguage";
 
 const SESSION_SIZE = 4;
 
+function newSession() {
+  const pool = filterByLevel(dialogs, (item) => [...item.lines.map((l) => l.text), item.question], getLevelFilter());
+  return shuffle(pool).slice(0, SESSION_SIZE);
+}
+
 export function DialogScreen({ onBack }: { onBack: () => void }) {
-  const [session] = useState(() => {
-    const pool = filterByLevel(
-      dialogs,
-      (item) => [...item.lines.map((l) => l.text), item.question],
-      getLevelFilter()
-    );
-    return shuffle(pool).slice(0, SESSION_SIZE);
-  });
+  const { t } = useLanguage();
+  const [session, setSession] = useState(newSession);
   const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [activeLine, setActiveLine] = useState(-1);
+  const [activeLine, setActiveLine] = useState(-1); // -1 = not playing
   const [picked, setPicked] = useState<number | null>(null);
+  const [showText, setShowText] = useState(false);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
+  const cancelPlay = useRef<() => void>(stopSpeaking);
 
   const item = session[i];
+  const choices = useMemo(() => shuffleChoices(item.options, item.answer), [item]);
+  const playing = activeLine >= 0;
 
   useEffect(() => {
-    const t = setTimeout(playDialog, 400);
+    const timer = setTimeout(play, 400);
     return () => {
-      clearTimeout(t);
-      stopSpeaking();
+      clearTimeout(timer);
+      cancelPlay.current();
     };
-  }, [i]);
+  }, [item]);
 
-  function playDialog() {
-    stopSpeaking();
-    setPlaying(true);
+  function play() {
+    cancelPlay.current();
     // Give the two speakers different voices so it sounds like two people.
-    const speakers = Array.from(new Set(item.lines.map((l) => l.speaker)));
-    const voiceFor = (speaker: string): "a" | "b" => (speakers.indexOf(speaker) % 2 === 0 ? "a" : "b");
-    let idx = 0;
-    const playNext = () => {
-      if (idx >= item.lines.length) {
-        setPlaying(false);
-        setActiveLine(-1);
-        return;
-      }
-      setActiveLine(idx);
-      const line = item.lines[idx];
-      idx++;
-      // A small pause between speakers feels more natural.
-      speak(line.text, { voice: voiceFor(line.speaker), onDone: () => setTimeout(playNext, 450) });
-    };
-    playNext();
+    const speakers = [...new Set(item.lines.map((l) => l.speaker))];
+    cancelPlay.current = speakSequence(
+      item.lines.map((l) => ({ text: l.text, voice: speakers.indexOf(l.speaker) % 2 === 0 ? "a" : "b" })),
+      { gapMs: 450, onLine: setActiveLine, onDone: () => setActiveLine(-1) }
+    );
   }
 
-  function choose(idx: number) {
-    if (picked != null) return;
-    setPicked(idx);
-    if (idx === item.answer) setScore((s) => s + 1);
+  function choose(index: number) {
+    setPicked(index);
+    if (index === choices.answer) setScore((s) => s + 1);
+    recordActivity();
   }
 
   function next() {
+    cancelPlay.current();
+    setActiveLine(-1);
     if (i + 1 >= session.length) setDone(true);
     else {
       setI(i + 1);
       setPicked(null);
-      setActiveLine(-1);
+      setShowText(false);
     }
   }
 
   function restart() {
-    stopSpeaking();
     setI(0);
     setPicked(null);
+    setShowText(false);
     setScore(0);
     setDone(false);
   }
@@ -86,55 +81,71 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
   if (done) {
     return (
       <Screen>
-        <ActivityHeader title="Dialog & Question" onBack={onBack} />
-        <DoneCard score={score} total={session.length} onRestart={restart} onBack={onBack} />
+        <ActivityHeader title={t("tileDialogTitle")} onBack={onBack} />
+        <DoneCard
+          score={score}
+          total={session.length}
+          onNew={() => {
+            setSession(newSession());
+            restart();
+          }}
+          onRestart={restart}
+          onBack={onBack}
+        />
       </Screen>
     );
   }
 
+  const right = picked === choices.answer;
+  const textVisible = showText || picked != null;
+
   return (
     <Screen>
-      <ActivityHeader title="Dialog & Question" onBack={onBack} step={i + 1} total={session.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+      <ActivityHeader title={t("tileDialogTitle")} onBack={onBack} step={i + 1} total={session.length} />
+      <ScrollView key={i} contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <H2 style={{ marginTop: md.spacing.lg }}>{item.title}</H2>
 
         <Card style={{ marginTop: md.spacing.sm }}>
-          {item.lines.map((ln, idx) => (
-            <View
-              key={idx}
-              style={[styles.bubble, activeLine === idx && styles.bubbleActive]}
-            >
-              <Text style={styles.speaker}>{ln.speaker}</Text>
-              <Text style={styles.line}>{ln.text}</Text>
+          {!textVisible && (
+            <Body style={{ color: md.colors.onSurfaceVariant, marginBottom: md.spacing.md }}>{t("dialogListenFirst")}</Body>
+          )}
+          {item.lines.map((line, index) => (
+            <View key={index} style={[styles.bubble, activeLine === index && styles.bubbleActive]}>
+              <Text style={[styles.speaker, activeLine === index && { color: md.colors.onSuccessContainer }]}>{line.speaker}</Text>
+              {textVisible && <Text style={styles.line}>{line.text}</Text>}
             </View>
           ))}
           <Button
-            title={playing ? "Playing…" : "Play the conversation"}
+            title={t(playing ? "playing" : "playConversation")}
             icon="🔊"
             variant="neutral"
             disabled={playing}
-            onPress={playDialog}
+            onPress={play}
             style={{ marginTop: md.spacing.lg }}
           />
+          {!textVisible && (
+            <Button
+              title={t("dialogShowText")}
+              variant="ghost"
+              onPress={() => setShowText(true)}
+              style={{ marginTop: md.spacing.sm }}
+            />
+          )}
         </Card>
 
         <H2 style={{ marginTop: md.spacing.xl, marginBottom: md.spacing.xs }}>{item.question}</H2>
-        {item.options.map((opt, idx) => {
-          let state: "idle" | "correct" | "wrong" | "dim" = "idle";
-          if (picked != null) {
-            if (idx === item.answer) state = "correct";
-            else if (idx === picked) state = "wrong";
-            else state = "dim";
-          }
-          return <ChoiceButton key={idx} label={opt} state={state} disabled={picked != null} onPress={() => choose(idx)} />;
-        })}
+        <ChoiceList options={choices.options} answer={choices.answer} picked={picked} onPick={choose} />
 
         {picked != null && (
           <View style={{ marginTop: md.spacing.lg }}>
-            <Body style={{ color: picked === item.answer ? md.colors.success : md.colors.error, fontWeight: "700" }}>
-              {picked === item.answer ? "✓ That's right!" : "Not quite — see the highlighted answer."}
+            <Body style={{ color: right ? md.colors.success : md.colors.error, fontWeight: "700" }}>
+              {t(right ? "correct" : "notQuite")}
             </Body>
-            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: md.spacing.lg }} />
+            <Button
+              title={t(i + 1 >= session.length ? "seeResults" : "next")}
+              onPress={next}
+              style={{ marginTop: md.spacing.lg }}
+            />
           </View>
         )}
       </ScrollView>
@@ -142,7 +153,7 @@ export function DialogScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   bubble: {
     backgroundColor: md.colors.background,
     borderRadius: md.shape.medium,
@@ -152,6 +163,6 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   bubbleActive: { borderColor: md.colors.primary, backgroundColor: md.colors.successContainer },
-  speaker: { fontSize: md.typescale.labelLarge.fontSize, fontWeight: "800", color: md.colors.primary, marginBottom: 2 },
-  line: { fontSize: md.typescale.bodyLarge.fontSize, color: md.colors.onBackground, lineHeight: md.typescale.bodyLarge.fontSize * 1.35 },
-});
+  speaker: { ...md.typescale.labelLarge, fontWeight: "800", color: md.colors.primary },
+  line: { ...md.typescale.bodyLarge, color: md.colors.onBackground },
+}));

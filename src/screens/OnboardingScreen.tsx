@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Screen, H1, Body, Button } from "../components/UI";
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
 import { useLanguage } from "../i18n/useLanguage";
 import { StringKey } from "../i18n/strings";
 
@@ -48,7 +48,7 @@ export function OnboardingScreen({ onDone }: { onDone: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   body: {
     flex: 1,
     alignItems: "center",
@@ -85,4 +85,4 @@ const styles = StyleSheet.create({
   },
   skipBtn: { flex: 1 },
   nextBtn: { flex: 2 },
-});
+}));

@@ -3,18 +3,16 @@ name: "Talk Back"
 ---
 - launchApp:
     clearState: false
-- scroll
-- scroll
-- scroll
-- assertVisible: "Talk Back"
-- tapOn: "Talk Back"
-- assertVisible: "The other person says:"
+- scrollUntilVisible:
+    element: "Talk Back.*"
+    centerElement: true
+- tapOn: "Talk Back.*"
 - assertVisible: "You could say:"
-- assertVisible: "Hear it again"
-- takeScreenshot: "talkback_01_initial"
-- waitForAnimationToEnd:
-    timeout: 6000
 - tapOn: "Hear it again"
-- takeScreenshot: "talkback_02_replayed"
+- scrollUntilVisible:
+    element: "Skip"
+- tapOn: "Skip"
+- assertVisible: "Step 2 of 3"
+- takeScreenshot: "talkback"
 - tapOn: "Back to menu"
 - assertVisible: "English Together"

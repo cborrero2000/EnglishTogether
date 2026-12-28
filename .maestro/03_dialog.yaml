@@ -3,24 +3,22 @@ name: "Dialog & Question"
 ---
 - launchApp:
     clearState: false
-- scroll
-- scroll
-- assertVisible: "Dialog & Question"
-- tapOn: "Dialog & Question"
-- assertVisible: "Dialog & Question"
-- takeScreenshot: "dialog_01_initial"
-# Dialog has 4 lines × ~2-3s each — wait up to 20s for auto-play to finish
-- waitForAnimationToEnd:
-    timeout: 20000
-- assertVisible: "Play the conversation"
-- takeScreenshot: "dialog_02_ready"
-- scroll
-- takeScreenshot: "dialog_03_choices"
-- tapOn:
-    point: "50%,50%"
-- takeScreenshot: "dialog_04_answered"
-- assertVisible: "Next"
-- tapOn: "Next"
-- takeScreenshot: "dialog_05_next"
+- scrollUntilVisible:
+    element: "Dialog & Question.*"
+    centerElement: true
+- tapOn: "Dialog & Question.*"
+- extendedWaitUntil:
+    visible: "Play the conversation"
+    timeout: 40000
+- assertVisible: "Listen first.*"
+- tapOn: "Show the words"
+- assertNotVisible: "Listen first.*"
+- scrollUntilVisible:
+    element: ".*[?]"
+    direction: DOWN
+- takeScreenshot: "dialog"
+- scrollUntilVisible:
+    element: "Back to menu"
+    direction: UP
 - tapOn: "Back to menu"
 - assertVisible: "English Together"

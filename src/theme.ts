@@ -3,22 +3,15 @@
  *
  * RULE: Never use raw hex strings in components.
  *       Always import `md` from this file and reference md.colors.*, md.typescale.*, etc.
- *       Changing the seed color here cascades through the entire app.
+ *       Styles must be made with themedStyles() so they follow light and dark mode.
  */
 
 import { Dimensions, Platform } from "react-native";
 
 /* ─────────────────────────────────────────────────────────────
-   SEED  — change this one color to re-theme the entire app
-   ───────────────────────────────────────────────────────────── */
-const SEED_PRIMARY   = "#0E7C66"; // teal-green
-const SEED_SECONDARY = "#4E8D7C"; // muted teal
-const SEED_TERTIARY  = "#E8A13A"; // warm amber accent
-
-/* ─────────────────────────────────────────────────────────────
    MD3 COLOR ROLES  (light scheme)
    ───────────────────────────────────────────────────────────── */
-export const mdColors = {
+const lightColors = {
   /* --- Primary --- */
   primary:            "#0E7C66",
   onPrimary:          "#FFFFFF",
@@ -44,7 +37,7 @@ export const mdColors = {
   onErrorContainer: "#410002",
 
   /* --- Success (non-standard MD3, added for feedback states) --- */
-  success:            "#1F8A4C",
+  success:            "#18703C",
   onSuccess:          "#FFFFFF",
   successContainer:   "#B8F0CD",
   onSuccessContainer: "#00210F",
@@ -82,6 +75,67 @@ export const mdColors = {
   scrim:  "rgba(0,0,0,0.32)",
   shadow: "#000000",
 };
+
+/* ─────────────────────────────────────────────────────────────
+   MD3 COLOR ROLES  (dark scheme)
+   ───────────────────────────────────────────────────────────── */
+const darkColors: typeof lightColors = {
+  primary:            "#7FDCC5",
+  onPrimary:          "#00382D",
+  primaryContainer:   "#005142",
+  onPrimaryContainer: "#B2F2E0",
+
+  secondary:            "#B1CCC3",
+  onSecondary:          "#1D352F",
+  secondaryContainer:   "#334B45",
+  onSecondaryContainer: "#CDEEE5",
+
+  tertiary:            "#F5BE5C",
+  onTertiary:          "#432C00",
+  tertiaryContainer:   "#614000",
+  onTertiaryContainer: "#FFDEA5",
+
+  error:            "#FFB4AB",
+  onError:          "#690005",
+  errorContainer:   "#93000A",
+  onErrorContainer: "#FFDAD6",
+
+  success:            "#8FD8A8",
+  onSuccess:          "#00391B",
+  successContainer:   "#0B5229",
+  onSuccessContainer: "#B8F0CD",
+
+  accentPurple: "#CDBDFF",
+  accentBlue:   "#A8C8FF",
+
+  // The video stage is dark in both schemes.
+  mediaBackground: lightColors.mediaBackground,
+  mediaStage:      lightColors.mediaStage,
+  mediaScrim:      lightColors.mediaScrim,
+  onMedia:         lightColors.onMedia,
+  onMediaVariant:  lightColors.onMediaVariant,
+
+  background:       "#0F1513",
+  onBackground:     "#DEE4E1",
+  surface:          "#171D1B",
+  onSurface:        "#DEE4E1",
+  surfaceVariant:   "#3F4947",
+  onSurfaceVariant: "#BEC9C6",
+  surfaceTint:      "#7FDCC5",
+
+  outline:        "#89938F",
+  outlineVariant: "#3F4947",
+
+  inverseSurface:   "#DEE4E1",
+  inverseOnSurface: "#2E3130",
+  inversePrimary:   "#0E7C66",
+
+  scrim:  "rgba(0,0,0,0.6)",
+  shadow: "#000000",
+};
+
+/** The active colors. setColorScheme() swaps the values in place. */
+export const mdColors = { ...lightColors };
 
 /* ─────────────────────────────────────────────────────────────
    MD3 TYPESCALE
@@ -140,14 +194,52 @@ export const mdSpacing = {
    Returns a surface color lightened by the overlay % for each level.
    In RN we implement this as a pre-computed background color.
    ───────────────────────────────────────────────────────────── */
-export const mdElevation = {
-  level0: mdColors.surface,           // 0% overlay
+const lightElevation = {
+  level0: lightColors.surface,        // 0% overlay
   level1: "#EEF7F5",                  // 5% primary tint
   level2: "#E5F3F0",                  // 8%
   level3: "#D9EDE9",                  // 11%
   level4: "#D6EBE7",                  // 12%
   level5: "#CDE7E2",                  // 14%
 };
+const darkElevation: typeof lightElevation = {
+  level0: darkColors.surface,
+  level1: "#1B2623",
+  level2: "#1F2C28",
+  level3: "#22322D",
+  level4: "#23342F",
+  level5: "#253732",
+};
+export const mdElevation = { ...lightElevation };
+
+/* ─────────────────────────────────────────────────────────────
+   LIGHT / DARK
+   ───────────────────────────────────────────────────────────── */
+export type ColorScheme = "light" | "dark";
+let activeScheme: ColorScheme = "light";
+
+/** Switch every color token. App.tsx calls this while rendering, before its screens. */
+export function setColorScheme(scheme: ColorScheme): void {
+  if (scheme === activeScheme) return;
+  activeScheme = scheme;
+  Object.assign(mdColors, scheme === "dark" ? darkColors : lightColors);
+  Object.assign(mdElevation, scheme === "dark" ? darkElevation : lightElevation);
+}
+
+/** Use in place of a bare StyleSheet.create: the styles are rebuilt when the scheme changes. */
+export function themedStyles<T extends object>(make: () => T): T {
+  let built: ColorScheme | null = null;
+  let styles: T;
+  return new Proxy({} as T, {
+    get(_, key) {
+      if (built !== activeScheme) {
+        styles = make();
+        built = activeScheme;
+      }
+      return styles[key as keyof T];
+    },
+  });
+}
 
 /* ─────────────────────────────────────────────────────────────
    RESPONSIVE HELPERS

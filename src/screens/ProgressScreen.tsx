@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Screen, Card, Body, H2 } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
 import { useLanguage } from "../i18n/useLanguage";
 import { initProgress, getProgress, overallAccuracy, streakDays, learnedCount, dueCount } from "../progress/store";
 import { phrases } from "../data/phrases";
@@ -10,7 +10,7 @@ import { phrases } from "../data/phrases";
 type TopicStat = { topic: string; learned: number; total: number };
 
 export function ProgressScreen({ onBack }: { onBack: () => void }) {
-  const { t } = useLanguage();
+  const { t, topic } = useLanguage();
   const [ready, setReady] = useState(false);
   const [streak, setStreak] = useState(0);
   const [learned, setLearned] = useState(0);
@@ -42,7 +42,7 @@ export function ProgressScreen({ onBack }: { onBack: () => void }) {
     <Screen>
       <ActivityHeader title={t("progressTitle")} onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
-        {!ready ? null : learned === 0 ? (
+        {!ready ? null : learned === 0 && streak === 0 ? (
           <Card style={{ marginTop: md.spacing.lg }}>
             <Body>{t("progressEmpty")}</Body>
           </Card>
@@ -71,7 +71,7 @@ export function ProgressScreen({ onBack }: { onBack: () => void }) {
             {topics.map((stat) => (
               <View key={stat.topic} style={styles.topicRow}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.topicName}>{stat.topic}</Text>
+                  <Text style={styles.topicName}>{topic(stat.topic)}</Text>
                   <View style={styles.barTrack}>
                     <View
                       style={[
@@ -102,7 +102,7 @@ function StatTile({ value, label, accent }: { value: string; label: string; acce
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   streakCard: { alignItems: "center", marginTop: md.spacing.lg },
   streakNum: {
     ...md.typescale.headlineLarge,
@@ -170,4 +170,4 @@ const styles = StyleSheet.create({
     minWidth: 48,
     textAlign: "right",
   },
-});
+}));

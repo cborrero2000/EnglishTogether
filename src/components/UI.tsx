@@ -9,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { md, isLargeScreen } from "../theme";
+import { md, isLargeScreen, themedStyles } from "../theme";
 
 /** Centered, max-width content column so the app looks good on wide screens. */
 export function Screen({ children }: { children: React.ReactNode }) {
@@ -100,10 +100,13 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <>
-          {icon ? <Text style={[styles.btnIcon, { color: fg }, iconStyle]}>{icon}</Text> : null}
-          <Text style={[styles.btnText, { color: fg }, textStyle]}>{title}</Text>
-        </>
+        // One Text that fills the button. A box exactly as wide as the words can round
+        // down a pixel on Android, which wraps the last word out of sight.
+        <Text style={[styles.btnText, { color: fg }, textStyle]}>
+          {icon ? <Text style={[styles.btnIcon, iconStyle]}>{icon}</Text> : null}
+          {icon ? "  " : null}
+          {title}
+        </Text>
       )}
     </Pressable>
   );
@@ -183,9 +186,9 @@ export function Pill({
       : md.colors.surfaceVariant;
   const fg =
     tone === "good"
-      ? md.colors.success
+      ? md.colors.onSuccessContainer
       : tone === "bad"
-      ? md.colors.error
+      ? md.colors.onErrorContainer
       : md.colors.onSurfaceVariant;
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
@@ -194,7 +197,7 @@ export function Pill({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   screenOuter: {
     flex: 1,
     backgroundColor: md.colors.background,
@@ -244,11 +247,13 @@ const styles = StyleSheet.create({
   },
   btnText: {
     ...md.typescale.labelLarge,
+    flexGrow: 1,
+    flexShrink: 1,
+    textAlign: "center",
     fontWeight: "700",
   },
   btnIcon: {
     fontSize: md.typescale.labelLarge.fontSize,
-    marginRight: md.spacing.sm,
   },
 
   choice: {
@@ -292,4 +297,4 @@ const styles = StyleSheet.create({
     ...md.typescale.labelMedium,
     fontWeight: "700",
   },
-});
+}));

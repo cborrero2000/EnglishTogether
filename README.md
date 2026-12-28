@@ -3,6 +3,10 @@
 A gentle English listening & speaking practice app for adult learners (built for parents).
 Runs on **phone, tablet, and computer** — one codebase (Expo / React Native + React Native Web).
 
+## Study with spaced repetition
+
+**Learn** teaches new phrases (listen, speak, read, build), **Recall** and **Daily Review** bring them back when they are due, and **My Progress** shows the streak and topics.
+
 ## Five practice modes
 
 1. **Listen & Choose** — the app speaks a sentence; learner picks the one they heard (with a "Slower" button).
@@ -22,11 +26,18 @@ npm start        # then scan the QR code with Expo Go on a phone/tablet
 
 ## Speech notes
 
-- **Text-to-speech** (the app talking) automatically picks the **most natural voice** the device offers, and gives the two people in a dialog different voices. Choose a voice any time with the **🔊 Voice** button on the home screen (the choice is remembered).
+- **Text-to-speech** (the app talking) automatically picks the **most natural voice** the device offers, and gives the two people in a dialog different voices. Choose a voice any time with the **⚙️ Settings** button on the home screen (the choice is remembered).
   - For the most lifelike free voices on a **computer, use Microsoft Edge** — it exposes neural "Natural" voices (Aria, Guy, Jenny). Chrome on Windows only has the older robotic voices.
   - **iPhone / iPad / Mac** (Safari) and **Android** already have natural voices built in.
-- **Speech-to-text** (checking the learner's voice) uses the browser's built-in Web Speech API and works great on a **computer (Chrome/Edge)**. On phones/tablets in Expo Go it isn't available, so those screens fall back to a typed answer / listen-and-repeat. To enable native voice recognition, build a dev client and add `@react-native-voice/voice`.
+- **Speech-to-text** (checking the learner's voice) uses `expo-speech-recognition` in the installed Android/iOS app and the browser's Web Speech API on a **computer (Chrome/Edge)**. It is not available in Expo Go; there the screens fall back to a typed answer or listen-and-repeat.
+
+## Checking your changes
+
+```bash
+npm run verify   # type check + lesson content check + logic tests
+maestro test .maestro/   # UI tests on a connected phone (app installed)
+```
 
 ## Editing the content
 
-All sentences, dialogs, conversations, and scenes live in **`src/data/content.ts`** — plain, well-commented arrays. Add or change items there; no other code needs to change. You can also drop a real `.mp4` URL into a scene's `video` field for future native-video support.
+Lesson content lives in **`src/data/`**, one typed file per mode (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`). Add or change items there, then run `npm run check:content`. Answer choices are shuffled in the app, so the order in the file does not matter. A scene can also have a real `.mp4` URL in its `video` field.

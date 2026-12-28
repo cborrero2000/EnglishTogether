@@ -1,4 +1,4 @@
-import { SceneItem } from "./types";
+import type { SceneItem } from "./types";
 
 export const scenes: SceneItem[] = [
   // GREETINGS & SOCIAL
@@ -95,5 +95,5 @@ export const scenes: SceneItem[] = [
   { title: "Getting feedback", situation: "Your teacher returns your writing assignment.", lines: [{ speaker: "Teacher", text: "Good effort! You need to work on your verb tenses." }], question: "What is a positive response?", options: ["Thank you! Could you show me some examples of what to correct?", "I worked so hard, why isn't it perfect?", "I'll ignore that."], answer: 0 },
   { title: "Asking for an extension", situation: "You haven't finished your class project on time.", lines: [{ speaker: "Teacher", text: "The project was due today. Did you finish?" }], question: "What is the best thing to say?", options: ["I'm sorry, I'm not done yet. Could I possibly have until Thursday?", "I forgot.", "I don't have to do it."], answer: 0 },
   { title: "A new English word", situation: "Someone says a word you don't understand in conversation.", lines: [{ speaker: "Person", text: "The event is going to be in the auditorium." }], question: "What do you say if you don't know that word?", options: ["I'm sorry, I don't know that word. Could you explain?", "Oh yes, I know.", "Change the subject."], answer: 0 },
-  { title: "Asking someone to slow down", situation: "Someone is speaking very fast and you can't follow.", lines: [{ speaker: "Person", text: "...and so then we went there and picked up the kids and then..." }], question: "What should you say?", options: ["Excuse me, could you speak a little more slowly? I'm still learning English.", "Pretend you understood.", "Stop listening."], answer: 0 },
+  { title: "Asking someone to slow down", situation: "Someone is speaking very fast and you can't follow.", lines: [{ speaker: "Person", text: "And so then we went there and picked up the kids and then..." }], question: "What should you say?", options: ["Excuse me, could you speak a little more slowly? I'm still learning English.", "Pretend you understood.", "Stop listening."], answer: 0 },
 ];

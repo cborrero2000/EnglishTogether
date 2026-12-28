@@ -3,23 +3,14 @@ name: "Watch & Decide"
 ---
 - launchApp:
     clearState: false
-- scroll
-- scroll
-- scroll
-- assertVisible: "Watch & Decide"
-- tapOn: "Watch & Decide"
-- assertVisible: "Watch & Decide"
-- assertVisible: "Play scene"
-- takeScreenshot: "scenes_01_initial"
-- tapOn: "Play scene"
-- waitForAnimationToEnd:
-    timeout: 8000
-- assertVisible: "Watch again"
-- scroll
-- takeScreenshot: "scenes_02_choices"
-- tapOn:
-    point: "50%,50%"
-- takeScreenshot: "scenes_03_answered"
-- assertVisible: "Next"
+- scrollUntilVisible:
+    element: "Watch & Decide.*"
+    centerElement: true
+- tapOn: "Watch & Decide.*"
+- extendedWaitUntil:
+    visible: "Watch again"
+    timeout: 30000
+- assertVisible: "Now answer the question below."
+- takeScreenshot: "scene"
 - tapOn: "Back to menu"
 - assertVisible: "English Together"

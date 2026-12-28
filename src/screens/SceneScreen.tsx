@@ -1,46 +1,54 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Screen, Card, Body, Button, ChoiceButton, H2 } from "../components/UI";
+import { Screen, Body, Button, H2 } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
+import { ChoiceList } from "../components/ChoiceList";
 import { DoneCard } from "../components/DoneCard";
-import { speak, stopSpeaking } from "../speech/speech";
+import { speakSequence, stopSpeaking } from "../speech/speech";
 import { scenes } from "../data/content";
-import { shuffle } from "../util";
-const SESSION_SIZE = 5;
-import { md } from "../theme";
+import { shuffle, shuffleChoices } from "../util";
+import { md, themedStyles } from "../theme";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
+import { recordActivity } from "../progress/store";
+import { useLanguage } from "../i18n/useLanguage";
 import { SceneVideo } from "../components/SceneVideo";
 
+const SESSION_SIZE = 5;
 const AVATARS = ["🧑", "👩", "👨", "🧓", "👱‍♀️", "👨‍🦰"];
 
+function newSession() {
+  const pool = filterByLevel(
+    scenes,
+    (item) => [item.situation, ...item.lines.map((l) => l.text), item.question],
+    getLevelFilter()
+  );
+  return shuffle(pool).slice(0, SESSION_SIZE);
+}
+
 export function SceneScreen({ onBack }: { onBack: () => void }) {
-  const [session] = useState(() => {
-    const pool = filterByLevel(
-      scenes,
-      (item) => [item.situation, ...item.lines.map((l) => l.text), item.question],
-      getLevelFilter()
-    );
-    return shuffle(pool).slice(0, SESSION_SIZE);
-  });
+  const { t } = useLanguage();
+  const [session, setSession] = useState(newSession);
   const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const [activeLine, setActiveLine] = useState(-1);
+  const [activeLine, setActiveLine] = useState(-1); // -1 = not playing
   const [played, setPlayed] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const pulse = useRef(new Animated.Value(1)).current;
+  const cancelPlay = useRef<() => void>(stopSpeaking);
 
   const item = session[i];
+  const choices = useMemo(() => shuffleChoices(item.options, item.answer), [item]);
+  const playing = activeLine >= 0;
 
   useEffect(() => {
-    const t = setTimeout(playScene, 400);
+    const timer = setTimeout(playScene, 400);
     return () => {
-      clearTimeout(t);
-      stopSpeaking();
+      clearTimeout(timer);
+      cancelPlay.current();
     };
-  }, [i]);
+  }, [item]);
 
   // Gentle "speaking" pulse on the avatar while a line plays.
   useEffect(() => {
@@ -60,43 +68,39 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
   }, [playing]);
 
   function playScene() {
-    stopSpeaking();
-    setPlaying(true);
-    let idx = 0;
-    const playNext = () => {
-      if (idx >= item.lines.length) {
-        setPlaying(false);
-        setActiveLine(-1);
-        setPlayed(true);
-        return;
+    cancelPlay.current();
+    cancelPlay.current = speakSequence(
+      // The learner's own thoughts use the main voice, everyone else the "other" voice.
+      item.lines.map((l) => ({ text: l.text, voice: l.speaker.startsWith("You") ? "a" : "b" })),
+      {
+        gapMs: 400,
+        onLine: setActiveLine,
+        onDone: () => {
+          setActiveLine(-1);
+          setPlayed(true);
+        },
       }
-      setActiveLine(idx);
-      const line = item.lines[idx];
-      idx++;
-      // The character is someone other than the learner — use the "other" voice.
-      speak(line.text, { voice: "b", onDone: () => setTimeout(playNext, 400) });
-    };
-    playNext();
+    );
   }
 
-  function choose(idx: number) {
-    if (picked != null) return;
-    setPicked(idx);
-    if (idx === item.answer) setScore((s) => s + 1);
+  function choose(index: number) {
+    setPicked(index);
+    if (index === choices.answer) setScore((s) => s + 1);
+    recordActivity();
   }
 
   function next() {
+    cancelPlay.current();
+    setActiveLine(-1);
     if (i + 1 >= session.length) setDone(true);
     else {
       setI(i + 1);
       setPicked(null);
       setPlayed(false);
-      setActiveLine(-1);
     }
   }
 
   function restart() {
-    stopSpeaking();
     setI(0);
     setPicked(null);
     setPlayed(false);
@@ -107,8 +111,17 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
   if (done) {
     return (
       <Screen>
-        <ActivityHeader title="Watch & Decide" onBack={onBack} />
-        <DoneCard score={score} total={session.length} onRestart={restart} onBack={onBack} />
+        <ActivityHeader title={t("tileScenesTitle")} onBack={onBack} />
+        <DoneCard
+          score={score}
+          total={session.length}
+          onNew={() => {
+            setSession(newSession());
+            restart();
+          }}
+          onRestart={restart}
+          onBack={onBack}
+        />
       </Screen>
     );
   }
@@ -117,8 +130,8 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <ActivityHeader title="Watch & Decide" onBack={onBack} step={i + 1} total={session.length} />
-      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+      <ActivityHeader title={t("tileScenesTitle")} onBack={onBack} step={i + 1} total={session.length} />
+      <ScrollView key={i} contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <H2 style={{ marginTop: md.spacing.lg }}>{item.title}</H2>
         <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>{item.situation}</Body>
 
@@ -138,13 +151,13 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
                 <Text style={styles.subText}>{subtitle.text}</Text>
               </>
             ) : (
-              <Text style={styles.subHint}>{played ? "Now answer the question below." : "▶ Press play to watch the scene."}</Text>
+              <Text style={styles.subHint}>{t(played ? "sceneAnswer" : "sceneHint")}</Text>
             )}
           </View>
         </View>
 
         <Button
-          title={playing ? "Playing…" : played ? "Watch again" : "Play scene"}
+          title={t(playing ? "playing" : played ? "watchAgain" : "playScene")}
           icon="🎬"
           variant="neutral"
           disabled={playing}
@@ -152,22 +165,14 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
         />
 
         <H2 style={{ marginTop: md.spacing.xl, marginBottom: md.spacing.xs }}>{item.question}</H2>
-        {item.options.map((opt, idx) => {
-          let state: "idle" | "correct" | "wrong" | "dim" = "idle";
-          if (picked != null) {
-            if (idx === item.answer) state = "correct";
-            else if (idx === picked) state = "wrong";
-            else state = "dim";
-          }
-          return <ChoiceButton key={idx} label={opt} state={state} disabled={picked != null} onPress={() => choose(idx)} />;
-        })}
+        <ChoiceList options={choices.options} answer={choices.answer} picked={picked} onPick={choose} />
 
         {picked != null && (
           <View style={{ marginTop: md.spacing.lg }}>
-            <Body style={{ color: picked === item.answer ? md.colors.success : md.colors.error, fontWeight: "700" }}>
-              {picked === item.answer ? "✓ Great choice!" : "Not the best reply — see the highlighted one."}
+            <Body style={{ color: picked === choices.answer ? md.colors.success : md.colors.error, fontWeight: "700" }}>
+              {t(picked === choices.answer ? "correct" : "notQuite")}
             </Body>
-            <Button title={i + 1 >= session.length ? "See results" : "Next"} onPress={next} style={{ marginTop: md.spacing.lg }} />
+            <Button title={t(i + 1 >= session.length ? "seeResults" : "next")} onPress={next} style={{ marginTop: md.spacing.lg }} />
           </View>
         )}
       </ScrollView>
@@ -175,7 +180,7 @@ export function SceneScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   stage: {
     backgroundColor: md.colors.mediaStage,
     borderRadius: md.shape.large,
@@ -196,7 +201,7 @@ const styles = StyleSheet.create({
     padding: md.spacing.lg,
     justifyContent: "center",
   },
-  subSpeaker: { color: md.colors.tertiary, fontWeight: "800", fontSize: md.typescale.labelLarge.fontSize },
+  subSpeaker: { color: md.colors.tertiaryContainer, fontWeight: "800", fontSize: md.typescale.labelLarge.fontSize },
   subText: { color: md.colors.onMedia, fontSize: md.typescale.bodyLarge.fontSize, marginTop: 2, lineHeight: md.typescale.bodyLarge.fontSize * 1.3 },
   subHint: { color: md.colors.onMediaVariant, fontSize: md.typescale.bodyLarge.fontSize, textAlign: "center" },
-});
+}));

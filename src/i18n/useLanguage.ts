@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getUiLanguage, setUiLanguage, initPreferences, UiLanguage } from "../progress/preferences";
-import { STRINGS, StringKey, translate } from "./strings";
+import { Params, StringKey, translate, translateTopic } from "./strings";
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -9,7 +9,8 @@ const listeners = new Set<Listener>();
 export function useLanguage(): {
   lang: UiLanguage;
   setLang: (lang: UiLanguage) => void;
-  t: (key: StringKey) => string;
+  t: (key: StringKey, params?: Params) => string;
+  topic: (name: string) => string;
 } {
   const [lang, setLangState] = useState<UiLanguage>(getUiLanguage());
 
@@ -32,7 +33,10 @@ export function useLanguage(): {
     });
   }
 
-  return { lang, setLang, t: (key: StringKey) => translate(key, lang) };
+  return {
+    lang,
+    setLang,
+    t: (key, params) => translate(key, lang, params),
+    topic: (name) => translateTopic(name, lang),
+  };
 }
-
-export { STRINGS };

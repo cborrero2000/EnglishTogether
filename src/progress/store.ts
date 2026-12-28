@@ -96,6 +96,15 @@ export function dueCount(allIds: string[], at: number = Date.now()): number {
   return dueIds(allIds, at).length;
 }
 
+/** Count today towards the streak (used by practice modes that have no phrase to schedule). */
+export async function recordActivity(): Promise<void> {
+  await initProgress();
+  const today = dayKey(Date.now());
+  if (activeDays.has(today)) return;
+  activeDays.add(today);
+  await persist();
+}
+
 /** Record a practice result and schedule the next review. */
 export async function recordResult(id: string, correct: boolean): Promise<void> {
   const now = Date.now();
@@ -145,7 +154,7 @@ export function overallAccuracy(): number | null {
 }
 
 /**
- * Number of consecutive days (ending today) with at least one practiced phrase.
+ * Number of consecutive days (ending today) with any practice.
  * Steps back by calendar day (DST-safe); a missed day ends the streak.
  */
 export function streakDays(at: number = Date.now()): number {

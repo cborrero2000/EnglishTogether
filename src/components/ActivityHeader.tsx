@@ -1,6 +1,7 @@
 import React from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
+import { useLanguage } from "../i18n/useLanguage";
 
 /**
  * MD3-style TopAppBar for every activity screen.
@@ -17,6 +18,7 @@ export function ActivityHeader({
   step?: number;
   total?: number;
 }) {
+  const { t } = useLanguage();
   const pct = step != null && total != null ? (step / total) * 100 : 0;
 
   return (
@@ -26,7 +28,7 @@ export function ActivityHeader({
         <Pressable
           onPress={onBack}
           accessibilityRole="button"
-          accessibilityLabel="Back to menu"
+          accessibilityLabel={t("backToMenu")}
           android_ripple={md.ripple(md.colors.onSurface)}
           style={({ pressed }) => [
             styles.backBtn,
@@ -34,11 +36,11 @@ export function ActivityHeader({
           ]}
         >
           <Text style={styles.backArrow}>⬅️</Text>
-          <Text style={styles.backLabel}>Menu</Text>
+          <Text style={styles.backLabel}>{t("menu")}</Text>
         </Pressable>
 
         {step != null && total != null && (
-          <Text style={styles.counter} accessibilityLabel={`Step ${step} of ${total}`}>
+          <Text style={styles.counter} accessibilityLabel={t("stepOf", { n: step, total })}>
             {step} / {total}
           </Text>
         )}
@@ -60,7 +62,7 @@ export function ActivityHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -112,4 +114,4 @@ const styles = StyleSheet.create({
     backgroundColor: md.colors.primary,
     borderRadius: md.shape.full,
   },
-});
+}));

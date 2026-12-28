@@ -3,18 +3,15 @@ name: "Say It"
 ---
 - launchApp:
     clearState: false
-- scroll
-- scroll
-- assertVisible: "Say It"
-- tapOn: "Say It"
+- scrollUntilVisible:
+    element: "Say It.*"
+    centerElement: true
+- tapOn: "Say It.*"
 - assertVisible: "Read this out loud:"
-- assertVisible: "Hear it"
-- assertVisible: "Tap and speak"
-- takeScreenshot: "sayit_01_initial"
 - tapOn: "Hear it"
-- takeScreenshot: "sayit_02_heard"
-- tapOn:
-    point: "50%,80%"
-- takeScreenshot: "sayit_03_next"
+- assertVisible: "Tap and speak"
+- takeScreenshot: "sayit"
+- tapOn: "Skip"
+- assertVisible: "Step 2 of 10"
 - tapOn: "Back to menu"
 - assertVisible: "English Together"

@@ -3,10 +3,12 @@ name: "Recall"
 ---
 - launchApp:
     clearState: false
-- tapOn: "Recall"
-- takeScreenshot: "recall_01_screen"
-# The screen shows either an empty state or an active session depending on progress
-- assertVisible: "Recall"
-- takeScreenshot: "recall_02_confirmed"
+- scrollUntilVisible:
+    element: "Recall.*"
+    centerElement: true
+- tapOn: "Recall.*"
+- assertVisible: "What is the English sentence?"
+- tapOn: "Hear a hint"
+- takeScreenshot: "recall"
 - tapOn: "Back to menu"
 - assertVisible: "English Together"

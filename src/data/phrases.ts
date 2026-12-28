@@ -73,7 +73,7 @@ export const phrases: Phrase[] = [
   { id: "p61", english: "Can we reschedule for next week?",         meaning: "Asking to move an appointment to a different time next week.",          topic: "Plans" },
   { id: "p62", english: "How about we meet at the coffee shop?",    meaning: "Suggesting the coffee shop as a place to meet.",                       topic: "Plans" },
   // TRANSPORTATION
-  { id: "p63", english: "Which bus goes to downtown?",              meaning: "Asking which bus number or route will take you to the city center.",    topic: "Transport" },
+  { id: "p63", english: "Which bus goes downtown?",              meaning: "Asking which bus number or route will take you to the city center.",    topic: "Transport" },
   { id: "p64", english: "How long does the trip take?",             meaning: "Asking about the duration of the journey.",                            topic: "Transport" },
   { id: "p65", english: "Is this seat taken?",                      meaning: "Asking if someone is already sitting in a seat.",                      topic: "Transport" },
   { id: "p66", english: "I need to get off at the next stop.",      meaning: "Telling the driver or others you will exit at the very next stop.",     topic: "Transport" },

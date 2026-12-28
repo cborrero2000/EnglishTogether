@@ -1,17 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Screen, Card, Body, Button, ChoiceButton, H2, Pill } from "../components/UI";
+import React, { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Screen, Card, Body, Button, H2, Pill } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
+import { ChoiceList } from "../components/ChoiceList";
+import { SpeakCheck } from "../components/SpeakCheck";
 import { WordArrange } from "../components/WordArrange";
-import {
-  speak, stopSpeaking,
-  isRecognitionAvailable, startRecognition, RecognitionHandle,
-  matchScore, missingWords,
-} from "../speech/speech";
+import { speak, stopSpeaking } from "../speech/speech";
 import { phrases, Phrase } from "../data/phrases";
-import { markLearned, initProgress } from "../progress/store";
-import { md } from "../theme";
-import { shuffle } from "../util";
+import { markLearned, newIds, dueIds } from "../progress/store";
+import { getLevelFilter } from "../progress/preferences";
+import { filterByLevel } from "../data/level";
+import { md, themedStyles } from "../theme";
+import { shuffle, shuffleChoices } from "../util";
+import { useLanguage } from "../i18n/useLanguage";
+import { StringKey } from "../i18n/strings";
 
 /**
  * Full multi-sensory lesson.  Each phrase goes through 4 steps in priority order:
@@ -22,30 +24,37 @@ import { shuffle } from "../util";
  * After step 4 the phrase is saved to spaced-repetition memory.
  */
 
-type Step = "listen" | "speak" | "read" | "write" | "done";
+const STEPS = ["listen", "speak", "read", "write"] as const;
+type Step = (typeof STEPS)[number];
 
 const BATCH = 3; // phrases per lesson session
 
+/** New phrases first (at the chosen level), then ones due for review, then any others. */
+function pickBatch(): Phrase[] {
+  const ids = phrases.map((p) => p.id);
+  const fresh = new Set(newIds(ids));
+  const due = new Set(dueIds(ids));
+  const unseen = filterByLevel(phrases.filter((p) => fresh.has(p.id)), (p) => [p.english], getLevelFilter(), BATCH);
+  const rest = phrases.filter((p) => !fresh.has(p.id));
+  return [
+    ...shuffle(unseen),
+    ...shuffle(rest.filter((p) => due.has(p.id))),
+    ...shuffle(rest.filter((p) => !due.has(p.id))),
+  ].slice(0, BATCH);
+}
+
 export function LearnScreen({ onBack }: { onBack: () => void }) {
-  const [ready, setReady] = useState(false);
-  const [batch, setBatch] = useState<Phrase[]>([]);
+  const { t, topic } = useLanguage();
+  const [batch, setBatch] = useState(pickBatch);
   const [pi, setPi] = useState(0); // phrase index
   const [step, setStep] = useState<Step>("listen");
   const [sessionDone, setSessionDone] = useState(false);
 
-  useEffect(() => {
-    initProgress().then(() => {
-      setBatch(shuffle(phrases).slice(0, BATCH));
-      setReady(true);
-    });
-    return () => stopSpeaking();
-  }, []);
-
-  if (!ready) return null;
+  useEffect(() => () => stopSpeaking(), []);
 
   const phrase = batch[pi];
   const totalSteps = batch.length * 4;
-  const currentStepNum = pi * 4 + ["listen","speak","read","write"].indexOf(step) + 1;
+  const currentStepNum = pi * 4 + STEPS.indexOf(step) + 1;
 
   async function advance(correct = true) {
     if (step === "write") {
@@ -57,14 +66,13 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
         setStep("listen");
       }
     } else {
-      const next: Step[] = ["listen","speak","read","write"];
-      setStep(next[next.indexOf(step) + 1]);
+      setStep(STEPS[STEPS.indexOf(step) + 1]);
     }
   }
 
   function restart() {
     stopSpeaking();
-    setBatch(shuffle(phrases).slice(0, BATCH));
+    setBatch(pickBatch());
     setPi(0);
     setStep("listen");
     setSessionDone(false);
@@ -73,16 +81,15 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
   if (sessionDone) {
     return (
       <Screen>
-        <ActivityHeader title="Learn" onBack={onBack} />
+        <ActivityHeader title={t("tileLearnTitle")} onBack={onBack} />
         <Card style={{ marginTop: md.spacing.xl, alignItems: "center" }}>
           <Text style={{ fontSize: 56 }}>🌟</Text>
-          <H2 style={{ marginTop: md.spacing.sm }}>Lesson complete!</H2>
+          <H2 style={{ marginTop: md.spacing.sm }}>{t("lessonComplete")}</H2>
           <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs, textAlign: "center" }}>
-            You practiced {batch.length} phrases through listening, speaking, reading, and building.
-            They are now saved for your Daily Review.
+            {t("lessonCompleteBody", { n: batch.length })}
           </Body>
-          <Button title="Learn more" onPress={restart} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
-          <Button title="Back to menu" variant="neutral" onPress={onBack} style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }} />
+          <Button title={t("learnMore")} onPress={restart} style={{ marginTop: md.spacing.xl, alignSelf: "stretch" }} />
+          <Button title={t("backToMenu")} variant="neutral" onPress={onBack} style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }} />
         </Card>
       </Screen>
     );
@@ -90,11 +97,11 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <ActivityHeader title="Learn" onBack={onBack} step={currentStepNum} total={totalSteps} />
-      <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
+      <ActivityHeader title={t("tileLearnTitle")} onBack={onBack} step={currentStepNum} total={totalSteps} />
+      <ScrollView key={currentStepNum} contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <View style={styles.topicRow}>
-          <Pill text={phrase.topic} />
-          <Pill text={STEP_LABELS[step]} tone={STEP_TONES[step]} />
+          <Pill text={topic(phrase.topic)} />
+          <Pill text={`${STEP_LABELS[step].icon} ${t(STEP_LABELS[step].key)}`} />
         </View>
 
         {step === "listen" && <ListenStep phrase={phrase} onNext={() => advance()} />}
@@ -108,35 +115,28 @@ export function LearnScreen({ onBack }: { onBack: () => void }) {
 
 /* ── STEP 1: LISTEN ─────────────────────────────────────── */
 function ListenStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const options = useShuffledOptions(phrase.english, phrases);
+  const { t } = useLanguage();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [choices] = useState(() => withDistractors(phrase, (p) => p.english));
 
   useEffect(() => {
-    const t = setTimeout(() => speak(phrase.english), 350);
-    return () => { clearTimeout(t); stopSpeaking(); };
+    const timer = setTimeout(() => speak(phrase.english), 350);
+    return () => { clearTimeout(timer); stopSpeaking(); };
   }, [phrase.id]);
 
   return (
     <Card style={{ marginTop: md.spacing.lg }}>
-      <H2>👂 Listen</H2>
+      <H2>👂 {t("stepListen")}</H2>
       <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>
-        Which sentence did you hear?
+        {t("whichHeard")}
       </Body>
-      <Button title="Play again" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
-      <Button title="Slower" icon="🐢" variant="neutral" onPress={() => speak(phrase.english, { rate: 0.6 })} style={{ marginTop: md.spacing.sm }} />
+      <Button title={t("playAgain")} icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
+      <Button title={t("slower")} icon="🐢" variant="neutral" onPress={() => speak(phrase.english, { rate: 0.6 })} style={{ marginTop: md.spacing.sm }} />
       <View style={{ marginTop: md.spacing.lg }}>
-        {options.map((opt) => {
-          const isCorrect = opt === phrase.english;
-          let state: "idle"|"correct"|"wrong"|"dim" = "idle";
-          if (picked) state = isCorrect ? "correct" : opt === picked ? "wrong" : "dim";
-          return (
-            <ChoiceButton key={opt} label={opt} state={state}
-              disabled={!!picked} onPress={() => { if (!picked) setPicked(opt); }} />
-          );
-        })}
+        <ChoiceList {...choices} picked={picked} onPick={setPicked} />
       </View>
-      {picked && (
-        <Button title="Next →" onPress={onNext} style={{ marginTop: md.spacing.lg }} />
+      {picked != null && (
+        <Button title={t("next")} onPress={onNext} style={{ marginTop: md.spacing.lg }} />
       )}
     </Card>
   );
@@ -144,69 +144,19 @@ function ListenStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) 
 
 /* ── STEP 2: SPEAK ──────────────────────────────────────── */
 function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
-  const [listening, setListening] = useState(false);
-  const [heard, setHeard] = useState("");
-  const [score, setScore] = useState<number | null>(null);
-  const recRef = useRef<RecognitionHandle | null>(null);
-  const supported = isRecognitionAvailable();
+  const { t } = useLanguage();
+  const [passed, setPassed] = useState(false);
 
-  useEffect(() => () => { recRef.current?.stop(); stopSpeaking(); }, []);
-
-  function startListen() {
-    setHeard(""); setScore(null); setListening(true);
-    const h = startRecognition({
-      onResult: (t, final) => { setHeard(t); if (final) finish(t); },
-      onError:  () => setListening(false),
-      onEnd:    () => setListening(false),
-    });
-    if (!h) { setListening(false); return; }
-    recRef.current = h;
-  }
-  function finish(t: string) {
-    recRef.current?.stop(); recRef.current = null;
-    setScore(matchScore(phrase.english, t));
-    setListening(false);
-  }
-
-  const passed = score !== null && score >= 0.7;
-  const missed = score !== null && !passed ? missingWords(phrase.english, heard) : [];
+  useEffect(() => () => stopSpeaking(), []);
 
   return (
     <Card style={{ marginTop: md.spacing.lg }}>
-      <H2>🎤 Speak</H2>
+      <H2>🎤 {t("stepSpeak")}</H2>
       <Text style={styles.target}>{phrase.english}</Text>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
-
-      {supported ? (
-        <Button
-          title={listening ? "Listening… tap to stop" : "Tap and say it"}
-          icon={listening ? "🔴" : "🎤"}
-          variant={listening ? "accent" : "primary"}
-          onPress={listening ? () => { recRef.current?.stop(); } : startListen}
-          style={{ marginTop: md.spacing.sm }}
-        />
-      ) : (
-        <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.sm }}>
-          🎤 Open in a browser on your computer to check your speaking.
-        </Body>
-      )}
-
-      {heard !== "" && (
-        <Body style={{ fontStyle: "italic", marginTop: md.spacing.sm }}>I heard: "{heard}"</Body>
-      )}
-      {score !== null && (
-        <View style={{ marginTop: md.spacing.sm }}>
-          <Pill tone={passed ? "good" : "bad"}
-            text={passed ? "✓ Great!" : "Almost — try once more"} />
-          {missed.length > 0 && (
-            <Body style={{ marginTop: md.spacing.xs }}>
-              Focus on: <Text style={{ fontWeight: "800", color: md.colors.primary }}>{missed.join(", ")}</Text>
-            </Body>
-          )}
-        </View>
-      )}
+      <Button title={t("hearIt")} icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.lg }} />
+      <SpeakCheck target={phrase.english} onResult={(ok) => ok && setPassed(true)} />
       <Button
-        title={passed ? "Next →" : "Skip to next step"}
+        title={t(passed ? "next" : "skip")}
         variant={passed ? "primary" : "neutral"}
         onPress={onNext}
         style={{ marginTop: md.spacing.lg }}
@@ -217,33 +167,26 @@ function SpeakStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
 
 /* ── STEP 3: READ ───────────────────────────────────────── */
 function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const options = useShuffledMeanings(phrase, phrases);
+  const { t } = useLanguage();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [choices] = useState(() => withDistractors(phrase, (p) => p.meaning));
 
   useEffect(() => {
-    const t = setTimeout(() => speak(phrase.english), 200);
-    return () => { clearTimeout(t); stopSpeaking(); };
+    const timer = setTimeout(() => speak(phrase.english), 200);
+    return () => { clearTimeout(timer); stopSpeaking(); };
   }, [phrase.id]);
 
   return (
     <Card style={{ marginTop: md.spacing.lg }}>
-      <H2>📖 Read</H2>
+      <H2>📖 {t("stepRead")}</H2>
       <Text style={styles.target}>{phrase.english}</Text>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm }} />
-      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.lg }}>What does this mean?</Body>
+      <Button title={t("hearIt")} icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm }} />
+      <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.lg }}>{t("whatMeans")}</Body>
       <View style={{ marginTop: md.spacing.sm }}>
-        {options.map((opt) => {
-          const isCorrect = opt === phrase.meaning;
-          let state: "idle"|"correct"|"wrong"|"dim" = "idle";
-          if (picked) state = isCorrect ? "correct" : opt === picked ? "wrong" : "dim";
-          return (
-            <ChoiceButton key={opt} label={opt} state={state}
-              disabled={!!picked} onPress={() => { if (!picked) setPicked(opt); }} />
-          );
-        })}
+        <ChoiceList {...choices} picked={picked} onPick={setPicked} />
       </View>
-      {picked && (
-        <Button title="Next →" onPress={onNext} style={{ marginTop: md.spacing.lg }} />
+      {picked != null && (
+        <Button title={t("next")} onPress={onNext} style={{ marginTop: md.spacing.lg }} />
       )}
     </Card>
   );
@@ -251,23 +194,23 @@ function ReadStep({ phrase, onNext }: { phrase: Phrase; onNext: () => void }) {
 
 /* ── STEP 4: WRITE (select tiles) ───────────────────────── */
 function WriteStep({ phrase, onNext }: { phrase: Phrase; onNext: (correct: boolean) => void }) {
+  const { t } = useLanguage();
   const [result, setResult] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => speak(phrase.english), 200);
-    return () => { clearTimeout(t); stopSpeaking(); };
+    const timer = setTimeout(() => speak(phrase.english), 200);
+    return () => { clearTimeout(timer); stopSpeaking(); };
   }, [phrase.id]);
 
   return (
     <Card style={{ marginTop: md.spacing.lg }}>
-      <H2>✏️ Build it</H2>
-      <Body style={{ color: md.colors.onSurfaceVariant }}>Meaning: {phrase.meaning}</Body>
-      <Button title="Hear it" icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm, marginBottom: md.spacing.lg }} />
+      <H2>✏️ {t("stepBuild")}</H2>
+      <Body style={{ color: md.colors.onSurfaceVariant }}>{t("meaningLabel")} {phrase.meaning}</Body>
+      <Button title={t("hearIt")} icon="🔊" variant="neutral" onPress={() => speak(phrase.english)} style={{ marginTop: md.spacing.sm, marginBottom: md.spacing.lg }} />
       <WordArrange
         sentence={phrase.english}
         onResult={(ok) => setResult(ok)}
         onNext={() => onNext(result ?? false)}
-        nextLabel="Finish phrase →"
       />
     </Card>
   );
@@ -275,30 +218,20 @@ function WriteStep({ phrase, onNext }: { phrase: Phrase; onNext: (correct: boole
 
 /* ── Helpers ─────────────────────────────────────────────── */
 
-function useShuffledOptions(correct: string, all: Phrase[]): string[] {
-  const [opts] = useState(() => {
-    const distractors = shuffle(all.filter(p => p.english !== correct)).slice(0, 2).map(p => p.english);
-    return shuffle([correct, ...distractors]);
-  });
-  return opts;
+/** The phrase's own text plus two others, shuffled. */
+function withDistractors(phrase: Phrase, text: (p: Phrase) => string) {
+  const others = shuffle(phrases.filter((p) => p.id !== phrase.id)).slice(0, 2);
+  return shuffleChoices([phrase, ...others].map(text), 0);
 }
 
-function useShuffledMeanings(phrase: Phrase, all: Phrase[]): string[] {
-  const [opts] = useState(() => {
-    const distractors = shuffle(all.filter(p => p.id !== phrase.id)).slice(0, 2).map(p => p.meaning);
-    return shuffle([phrase.meaning, ...distractors]);
-  });
-  return opts;
-}
-
-const STEP_LABELS: Record<Step, string> = {
-  listen: "👂 Listen", speak: "🎤 Speak", read: "📖 Read", write: "✏️ Build", done: "Done",
-};
-const STEP_TONES: Record<Step, "neutral"|"good"|"bad"> = {
-  listen: "neutral", speak: "good", read: "neutral", write: "neutral", done: "good",
+const STEP_LABELS: Record<Step, { icon: string; key: StringKey }> = {
+  listen: { icon: "👂", key: "stepListen" },
+  speak: { icon: "🎤", key: "stepSpeak" },
+  read: { icon: "📖", key: "stepRead" },
+  write: { icon: "✏️", key: "stepBuild" },
 };
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   topicRow: { flexDirection: "row", gap: md.spacing.sm, marginTop: md.spacing.lg, flexWrap: "wrap", paddingRight: md.spacing.lg },
   target: { fontSize: md.typescale.titleLarge.fontSize, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.sm, lineHeight: md.typescale.titleLarge.fontSize * 1.35 },
-});
+}));

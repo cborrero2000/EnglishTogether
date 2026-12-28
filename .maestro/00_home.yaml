@@ -3,22 +3,24 @@ name: "Home Screen"
 ---
 - launchApp:
     clearState: false
-# Check top elements (visible before any scroll)
 - assertVisible: "English Together"
 - assertVisible: "STUDY"
-- assertVisible: "Learn"
-- assertVisible: "Recall"
-- assertVisible: "Daily Review"
-- assertVisible: "Voice"
-- takeScreenshot: "home_01_top"
-# Scroll down to see practice tiles
-- scroll
-- assertVisible: "PRACTICE"
-- assertVisible: "Listen & Choose"
-- assertVisible: "Say It"
-- assertVisible: "Dialog & Question"
-- takeScreenshot: "home_02_practice"
-- scroll
-- assertVisible: "Talk Back"
-- assertVisible: "Watch & Decide"
-- takeScreenshot: "home_03_bottom"
+- scrollUntilVisible:
+    element: "Learn.*"
+- scrollUntilVisible:
+    element: "Recall.*"
+- scrollUntilVisible:
+    element: "Daily Review.*"
+- scrollUntilVisible:
+    element: "My Progress.*"
+- scrollUntilVisible:
+    element: "Listen & Choose.*"
+- scrollUntilVisible:
+    element: "Say It.*"
+- scrollUntilVisible:
+    element: "Dialog & Question.*"
+- scrollUntilVisible:
+    element: "Talk Back.*"
+- scrollUntilVisible:
+    element: "Watch & Decide.*"
+- takeScreenshot: "home_bottom"

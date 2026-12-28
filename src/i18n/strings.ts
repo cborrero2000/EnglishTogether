@@ -14,7 +14,7 @@ export const STRINGS = {
     en: "Practice listening and speaking, one step at a time.",
     ko: "한 걸음씩 듣기와 말하기를 연습해요.",
   },
-  voiceButton: { en: "🔊 Voice", ko: "🔊 음성" },
+  settingsButton: { en: "⚙️ Settings", ko: "⚙️ 설정" },
 
   statLearned: { en: "learned", ko: "학습 완료" },
   statDueToday: { en: "due today", ko: "오늘 복습" },
@@ -70,7 +70,6 @@ export const STRINGS = {
     ko: "장면을 보고 가장 좋은 대답을 고르세요.",
   },
 
-  settingsTitle: { en: "Voice", ko: "음성" },
   settingsScreenTitle: { en: "Settings", ko: "설정" },
   settingsVoiceSection: { en: "Voice", ko: "음성" },
   settingsLanguageTitle: { en: "App Language", ko: "앱 언어" },
@@ -90,6 +89,11 @@ export const STRINGS = {
   levelBeginner: { en: "Beginner", ko: "초급" },
   levelIntermediate: { en: "Intermediate", ko: "중급" },
 
+  settingsThemeTitle: { en: "Colors", ko: "화면 색상" },
+  themeAuto: { en: "Same as device", ko: "기기 설정과 동일" },
+  themeLight: { en: "Light", ko: "밝게" },
+  themeDark: { en: "Dark", ko: "어둡게" },
+
   settingsTutorialTitle: { en: "Tutorial", ko: "사용법 안내" },
   settingsTutorialButton: { en: "Show app tour again", ko: "앱 사용법 다시 보기" },
 
@@ -108,8 +112,6 @@ export const STRINGS = {
     ko: "오늘 연습을 시작해 연속 기록을 만들어 보세요!",
   },
 
-  back: { en: "Back", ko: "뒤로" },
-
   onboardingSkip: { en: "Skip", ko: "건너뛰기" },
   onboardingNext: { en: "Next", ko: "다음" },
   onboardingGetStarted: { en: "Get started", ko: "시작하기" },
@@ -125,18 +127,188 @@ export const STRINGS = {
   },
   onboardingTitle3: { en: "Choose your voice", ko: "음성 선택하기" },
   onboardingBody3: {
-    en: "Tap 🔊 Voice on the Home screen to pick the most natural-sounding voice on your device.",
-    ko: "홈 화면의 🔊 음성 버튼을 눌러 가장 자연스러운 음성을 선택하세요.",
+    en: "Tap ⚙️ Settings on the Home screen to pick the voice you like best, the app language, and the difficulty.",
+    ko: "홈 화면의 ⚙️ 설정 버튼을 눌러 마음에 드는 음성, 앱 언어, 난이도를 선택하세요.",
   },
   onboardingTitle4: { en: "We'll remember your progress", ko: "진도가 자동으로 저장됩니다" },
   onboardingBody4: {
     en: "Recall and Daily Review bring back phrases at the right time, so they stick. Check My Progress any time.",
     ko: "‘기억하기’와 ‘매일 복습’이 적절한 때에 문장을 다시 보여줘서 오래 기억하게 도와줍니다. ‘나의 진도’에서 언제든 확인하세요.",
   },
+
+  dialogListenFirst: {
+    en: "Listen first. The words appear after you answer.",
+    ko: "먼저 들어 보세요. 답을 고르면 대화 내용이 나타나요.",
+  },
+  dialogShowText: { en: "Show the words", ko: "대화 내용 보기" },
+
+  /* ---- shared by the activity screens ---- */
+  menu: { en: "Menu", ko: "메뉴" },
+  backToMenu: { en: "Back to menu", ko: "메뉴로 돌아가기" },
+  stepOf: { en: "Step {n} of {total}", ko: "{total}단계 중 {n}단계" },
+  next: { en: "Next", ko: "다음" },
+  skip: { en: "Skip", ko: "건너뛰기" },
+  finish: { en: "Finish", ko: "끝내기" },
+  seeResults: { en: "See results", ko: "결과 보기" },
+  tryAgain: { en: "Try again", ko: "다시 해보기" },
+  playAgain: { en: "Play again", ko: "다시 듣기" },
+  slower: { en: "Slower", ko: "천천히" },
+  hearIt: { en: "Hear it", ko: "들어보기" },
+  playing: { en: "Playing…", ko: "재생 중…" },
+  correct: { en: "✓ Correct!", ko: "✓ 정답이에요!" },
+  notQuite: { en: "Not quite — the highlighted one is right.", ko: "아쉬워요 — 표시된 것이 정답이에요." },
+  percentCorrect: { en: "{pct}% correct", ko: "정답률 {pct}%" },
+  whatMeans: { en: "What does this mean?", ko: "무슨 뜻일까요?" },
+
+  doneGreat: { en: "Wonderful work!", ko: "정말 잘했어요!" },
+  doneGood: { en: "Good job — keep going!", ko: "잘했어요 — 계속해요!" },
+  doneTry: { en: "Nice try. Practice makes perfect!", ko: "좋은 시도예요. 연습하면 더 좋아져요!" },
+  scoreOf: { en: "Score: {n} out of {total}", ko: "{total}개 중 {n}개 정답" },
+  newQuestions: { en: "New questions", ko: "새 문제 풀기" },
+  sameQuestions: { en: "Try these again", ko: "같은 문제 다시 풀기" },
+
+  /* ---- speaking ---- */
+  tapAndSpeak: { en: "Tap and speak", ko: "누르고 말하기" },
+  listeningStop: { en: "Listening… tap to stop", ko: "듣는 중… 누르면 멈춰요" },
+  iHeard: { en: "I heard you say:", ko: "이렇게 들렸어요:" },
+  speakGreat: { en: "✓ Great pronunciation!", ko: "✓ 발음이 훌륭해요!" },
+  speakAlmost: { en: "Almost! Try once more.", ko: "거의 맞았어요! 한 번 더 해보세요." },
+  speakRetry: { en: "Let's try again.", ko: "다시 해볼까요?" },
+  focusWords: { en: "Focus on these words:", ko: "이 단어를 연습해 보세요:" },
+  micNoSpeech: { en: "I didn't hear anything. Tap the button, then speak.", ko: "아무 소리도 들리지 않았어요. 버튼을 누른 뒤 말해 보세요." },
+  micNotAllowed: {
+    en: "The microphone is turned off for this app. Allow it in your device's settings, then try again.",
+    ko: "이 앱의 마이크 사용이 꺼져 있어요. 기기 설정에서 허용한 뒤 다시 해보세요.",
+  },
+  micNetwork: { en: "Speech checking needs the internet. Check your connection and try again.", ko: "말하기 확인에는 인터넷이 필요해요. 연결을 확인하고 다시 해보세요." },
+  micFailed: { en: "The microphone didn't work this time. Please try again.", ko: "이번에는 마이크가 작동하지 않았어요. 다시 해보세요." },
+  micUnavailable: {
+    en: "This device can't check your speaking. Tap “Hear it”, then say the sentence out loud and compare.",
+    ko: "이 기기에서는 말하기를 확인할 수 없어요. ‘들어보기’를 누른 뒤 소리 내어 따라 말하며 비교해 보세요.",
+  },
+
+  /* ---- Learn ---- */
+  stepListen: { en: "Listen", ko: "듣기" },
+  stepSpeak: { en: "Speak", ko: "말하기" },
+  stepRead: { en: "Read", ko: "읽기" },
+  stepBuild: { en: "Build it", ko: "문장 만들기" },
+  whichHeard: { en: "Which sentence did you hear?", ko: "어떤 문장을 들었나요?" },
+  meaningLabel: { en: "Meaning:", ko: "뜻:" },
+  lessonComplete: { en: "Lesson complete!", ko: "학습 완료!" },
+  lessonCompleteBody: {
+    en: "You practiced {n} phrases by listening, speaking, reading, and building. They are saved for your Daily Review.",
+    ko: "{n}개의 문장을 듣고, 말하고, 읽고, 만들어 봤어요. ‘매일 복습’에 저장되었어요.",
+  },
+  learnMore: { en: "Learn more", ko: "더 배우기" },
+
+  /* ---- word tiles ---- */
+  arrangeHelp: { en: "Tap the words in the right order:", ko: "단어를 알맞은 순서로 누르세요:" },
+  arrangeEmpty: { en: "Your sentence appears here…", ko: "여기에 문장이 나타나요…" },
+  clear: { en: "Clear", ko: "지우기" },
+  check: { en: "Check", ko: "확인" },
+  arrangeCorrect: { en: "✓ Perfect — that's correct!", ko: "✓ 완벽해요 — 정답이에요!" },
+  arrangeWrong: { en: "Not quite. The correct sentence is:", ko: "아쉬워요. 올바른 문장은:" },
+  addWord: { en: "Add word: {word}", ko: "단어 넣기: {word}" },
+  removeWord: { en: "Remove word: {word}", ko: "단어 빼기: {word}" },
+  usedWord: { en: "{word}, already used", ko: "{word}, 이미 사용함" },
+
+  /* ---- Recall ---- */
+  recallQuestion: { en: "What is the English sentence?", ko: "영어 문장은 무엇일까요?" },
+  recallHint: { en: "Hear a hint", ko: "힌트 듣기" },
+  recallSayToo: { en: "Now say it out loud too:", ko: "이제 소리 내어 말해 보세요:" },
+  recallGreat: { en: "Excellent memory!", ko: "기억력이 훌륭해요!" },
+  recallKeepGoing: { en: "Keep practicing!", ko: "계속 연습해요!" },
+  scheduleNote: {
+    en: "Phrases you got right will come back later. Ones you missed will come back sooner.",
+    ko: "맞힌 문장은 나중에, 틀린 문장은 곧 다시 나와요.",
+  },
+  recallAgain: { en: "Recall more", ko: "더 기억하기" },
+
+  /* ---- Daily Review ---- */
+  listenCarefully: { en: "Listen carefully…", ko: "잘 들어보세요…" },
+  reviewRemember: { en: "I remember — what does it mean?", ko: "기억나요 — 무슨 뜻일까요?" },
+  reviewRight: { en: "✓ You remembered!", ko: "✓ 기억했어요!" },
+  reviewWrong: { en: "Not quite — you'll see this one again soon.", ko: "아쉬워요 — 곧 다시 나올 거예요." },
+  reviewDone: { en: "Review finished!", ko: "복습을 마쳤어요!" },
+  percentRemembered: { en: "{pct}% remembered", ko: "{pct}% 기억했어요" },
+  reviewMore: { en: "Review {n} more", ko: "{n}개 더 복습하기" },
+  startLearnFirst: { en: "Start with Learn first!", ko: "먼저 ‘배우기’를 시작하세요!" },
+  startLearnFirstBody: {
+    en: "Complete a Learn session and your phrases will appear here for daily review.",
+    ko: "‘배우기’를 마치면 배운 문장이 여기에 나타나요.",
+  },
+  goToLearn: { en: "Go to Learn", ko: "배우기로 가기" },
+  allCaughtUp: { en: "All caught up!", ko: "모두 복습했어요!" },
+  allCaughtUpBody: {
+    en: "Phrases learned: {n}. Nothing is due right now — check back tomorrow!",
+    ko: "배운 문장: {n}개. 지금은 복습할 것이 없어요 — 내일 다시 오세요!",
+  },
+
+  /* ---- Listen & Choose / Say It ---- */
+  listenPrompt: { en: "Listen carefully, then choose the sentence you heard.", ko: "잘 듣고, 들은 문장을 고르세요." },
+  whichHeardShort: { en: "Which did you hear?", ko: "무엇을 들었나요?" },
+  readOutLoud: { en: "Read this out loud:", ko: "소리 내어 읽어 보세요:" },
+
+  /* ---- Dialog / Watch & Decide ---- */
+  playConversation: { en: "Play the conversation", ko: "대화 듣기" },
+  playScene: { en: "Play scene", ko: "장면 보기" },
+  watchAgain: { en: "Watch again", ko: "다시 보기" },
+  sceneHint: { en: "▶ Press play to watch the scene.", ko: "▶ 재생을 눌러 장면을 보세요." },
+  sceneAnswer: { en: "Now answer the question below.", ko: "이제 아래 질문에 답하세요." },
+
+  /* ---- Talk Back ---- */
+  otherSays: { en: "The other person says:", ko: "상대방이 말해요:" },
+  youCouldSay: { en: "You could say:", ko: "이렇게 말할 수 있어요:" },
+  hearAgain: { en: "Hear it again", ko: "다시 듣기" },
+  tapAndAnswer: { en: "Tap and answer", ko: "누르고 대답하기" },
+  typeInstead: { en: "This device can't check your speaking. Type your reply to practice:", ko: "이 기기에서는 말하기를 확인할 수 없어요. 답을 입력해 연습하세요:" },
+  typeAnswer: { en: "Type your answer…", ko: "답을 입력하세요…" },
+  checkAnswer: { en: "Check my answer", ko: "답 확인하기" },
+  youSaid: { en: "You said:", ko: "내가 한 말:" },
+  movingOn: { en: "✓ Perfect — moving on!", ko: "✓ 완벽해요 — 다음으로!" },
+  talkRetry: { en: "Try again. You can use the example above.", ko: "다시 해보세요. 위의 예문을 사용해도 돼요." },
+  talkFinished: { en: "You finished “{title}”!", ko: "“{title}” 대화를 마쳤어요!" },
+  talkFinishedBody: { en: "You had a whole conversation in English. Wonderful!", ko: "영어로 대화를 끝까지 했어요. 훌륭해요!" },
+  nextConversation: { en: "Next conversation", ko: "다음 대화" },
+  repeatThis: { en: "Repeat this one", ko: "이 대화 다시 하기" },
+
+  /* ---- Settings: voice ---- */
+  voiceHelp: { en: "Choose the voice you like best. Tap one to hear a sample.", ko: "가장 마음에 드는 음성을 고르세요. 누르면 들어볼 수 있어요." },
+  voiceSample: { en: "Hear a sample", ko: "음성 들어보기" },
+  voiceMoreTitle: { en: "💡 Want more natural voices?", ko: "💡 더 자연스러운 음성을 원하세요?" },
+  voiceMoreWeb: { en: "Open in Microsoft Edge for free lifelike voices (Aria, Guy, Jenny).", ko: "Microsoft Edge에서 열면 자연스러운 음성(Aria, Guy, Jenny)을 무료로 쓸 수 있어요." },
+  voiceMoreAndroid: { en: "In your phone's Settings, search for “Text-to-speech” to choose an engine and download English voices.", ko: "휴대폰 설정에서 ‘글자 읽어주기(TTS)’를 검색해 엔진을 고르고 영어 음성을 내려받으세요." },
+  voiceMoreIos: { en: "Download an enhanced English voice in Settings → Accessibility → Spoken Content.", ko: "설정 → 손쉬운 사용 → 콘텐츠 말하기에서 고품질 영어 음성을 내려받으세요." },
+  voiceRecommended: { en: "RECOMMENDED", ko: "추천" },
+  voiceAutomatic: { en: "Automatic", ko: "자동" },
+  voiceAutomaticDesc: { en: "The best voice on this device", ko: "이 기기에서 가장 좋은 음성" },
+  voiceNatural: { en: "Natural", ko: "자연스러움" },
+  voiceNaturalDesc: { en: "Natural — sounds more human", ko: "자연스러운 음성 — 사람 목소리에 가까워요" },
+  voiceStandardDesc: { en: "Standard voice", ko: "기본 음성" },
+  voiceFemale: { en: "Female voice {n}", ko: "여성 음성 {n}" },
+  voiceMale: { en: "Male voice {n}", ko: "남성 음성 {n}" },
+  voiceNumbered: { en: "Voice {n}", ko: "음성 {n}" },
+  voiceOnline: { en: "needs internet", ko: "인터넷 필요" },
+  selected: { en: "Selected", ko: "선택됨" },
 } as const;
 
 export type StringKey = keyof typeof STRINGS;
 
-export function translate(key: StringKey, lang: Lang): string {
-  return STRINGS[key][lang] ?? STRINGS[key].en;
+export type Params = Record<string, string | number>;
+
+export function translate(key: StringKey, lang: Lang, params: Params = {}): string {
+  const text: string = STRINGS[key][lang] ?? STRINGS[key].en;
+  return text.replace(/\{(\w+)\}/g, (whole, name) => (name in params ? String(params[name]) : whole));
+}
+
+/** Phrase topics shown as labels and in My Progress. */
+export const TOPICS_KO: Record<string, string> = {
+  Greetings: "인사", Politeness: "예의", Directions: "길 찾기", Shopping: "쇼핑", Restaurant: "식당",
+  Everyday: "일상", Health: "건강", Phone: "전화", Plans: "약속", Transport: "교통", School: "학교",
+  Bank: "은행", Errands: "볼일", Home: "집", Weather: "날씨", Work: "직장", Emergency: "긴급 상황",
+  Feelings: "감정", Celebrations: "축하",
+};
+
+export function translateTopic(topic: string, lang: Lang): string {
+  return lang === "ko" ? TOPICS_KO[topic] ?? topic : topic;
 }

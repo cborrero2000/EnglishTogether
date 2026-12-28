@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Body, Button } from "./UI";
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
 import { shuffle } from "../util";
 import { distractorWords } from "../data/phrases";
+import { useLanguage } from "../i18n/useLanguage";
 
 function clean(w: string): string {
   return w.toLowerCase().replace(/[.,!?;:"'’“”]/g, "").trim();
@@ -13,19 +14,21 @@ type Tile = { key: string; word: string };
 
 /**
  * "Write by selecting": the learner taps word tiles to build the sentence in
- * the right order. Reports whether they got it right.
+ * the right order. Reports the first check only: after that the answer has been
+ * shown, so a correct "try again" is practice, not proof they knew it.
  */
 export function WordArrange({
   sentence,
   onResult,
   onNext,
-  nextLabel = "Next",
+  nextLabel,
 }: {
   sentence: string;
   onResult?: (correct: boolean) => void;
   onNext?: () => void;
   nextLabel?: string;
 }) {
+  const { t: tr } = useLanguage();
   const targetWords = sentence.split(/\s+/).filter(Boolean);
   const targetNorm = targetWords.map(clean);
 
@@ -39,6 +42,7 @@ export function WordArrange({
 
   const [picked, setPicked] = useState<Tile[]>([]);
   const [checked, setChecked] = useState<null | boolean>(null);
+  const [reported, setReported] = useState(false);
 
   const usedKeys = new Set(picked.map((t) => t.key));
 
@@ -59,24 +63,26 @@ export function WordArrange({
     const want = targetNorm.join(" ");
     const correct = got === want;
     setChecked(correct);
-    onResult?.(correct);
+    if (!reported) {
+      setReported(true);
+      onResult?.(correct);
+    }
   }
 
   return (
     <View>
       <Body style={{ color: md.colors.onSurfaceVariant, marginBottom: md.spacing.sm }}>
-        Tap the words in the right order:
+        {tr("arrangeHelp")}
       </Body>
 
       {/* Answer area */}
-      <View style={[styles.answer, checked === true && styles.answerOk, checked === false && styles.answerBad]}
-        accessibilityLabel="Your answer" accessibilityRole="text">
+      <View style={[styles.answer, checked === true && styles.answerOk, checked === false && styles.answerBad]}>
         {picked.length === 0 ? (
-          <Text style={styles.placeholder}>Your sentence appears here…</Text>
+          <Text style={styles.placeholder}>{tr("arrangeEmpty")}</Text>
         ) : (
           picked.map((t, idx) => (
             <Pressable key={t.key + idx} onPress={() => tapPicked(idx)}
-              accessibilityRole="button" accessibilityLabel={`Remove word: ${t.word}`}
+              accessibilityRole="button" accessibilityLabel={tr("removeWord", { word: t.word })}
               android_ripple={md.ripple(md.colors.onPrimary)}
               style={styles.pickedTile}>
               <Text style={styles.pickedText}>{t.word}</Text>
@@ -95,7 +101,7 @@ export function WordArrange({
               onPress={() => tapPool(t)}
               disabled={used || checked != null}
               accessibilityRole="button"
-              accessibilityLabel={used ? `${t.word}, already used` : `Add word: ${t.word}`}
+              accessibilityLabel={tr(used ? "usedWord" : "addWord", { word: t.word })}
               accessibilityState={{ disabled: used || checked != null }}
               android_ripple={md.ripple(md.colors.onSurface)}
               style={[styles.tile, used && styles.tileUsed]}
@@ -108,21 +114,21 @@ export function WordArrange({
 
       {checked == null ? (
         <View style={{ flexDirection: "row", gap: md.spacing.sm, marginTop: md.spacing.md }}>
-          <Button title="Clear" variant="neutral" onPress={reset} style={{ flex: 1 }} accessibilityLabel="Clear all word tiles" />
-          <Button title="Check" onPress={check} disabled={picked.length === 0} style={{ flex: 2 }} accessibilityLabel="Check my answer" />
+          <Button title={tr("clear")} variant="neutral" onPress={reset} style={{ flex: 1 }} />
+          <Button title={tr("check")} onPress={check} disabled={picked.length === 0} style={{ flex: 2 }} />
         </View>
       ) : checked ? (
         <View style={{ marginTop: md.spacing.md }}>
-          <Body style={{ color: md.colors.success, fontWeight: "800" }}>✓ Perfect — that's correct!</Body>
-          {onNext && <Button title={nextLabel} onPress={onNext} style={{ marginTop: md.spacing.sm }} />}
+          <Body style={{ color: md.colors.success, fontWeight: "800" }}>{tr("arrangeCorrect")}</Body>
+          {onNext && <Button title={nextLabel ?? tr("next")} onPress={onNext} style={{ marginTop: md.spacing.sm }} />}
         </View>
       ) : (
         <View style={{ marginTop: md.spacing.md }}>
-          <Body style={{ color: md.colors.error, fontWeight: "800" }}>Not quite. The correct sentence is:</Body>
+          <Body style={{ color: md.colors.error, fontWeight: "800" }}>{tr("arrangeWrong")}</Body>
           <Text style={styles.reveal}>{sentence}</Text>
           <View style={{ flexDirection: "row", gap: md.spacing.sm, marginTop: md.spacing.sm }}>
-            <Button title="Try again" variant="neutral" onPress={reset} style={{ flex: 1 }} />
-            {onNext && <Button title={nextLabel} onPress={onNext} style={{ flex: 1 }} />}
+            <Button title={tr("tryAgain")} variant="neutral" onPress={reset} style={{ flex: 1 }} />
+            {onNext && <Button title={nextLabel ?? tr("next")} onPress={onNext} style={{ flex: 1 }} />}
           </View>
         </View>
       )}
@@ -130,7 +136,7 @@ export function WordArrange({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   answer: {
     minHeight: 72,
     borderRadius: md.shape.medium,
@@ -153,8 +159,9 @@ const styles = StyleSheet.create({
   pickedTile: {
     backgroundColor: md.colors.primary,
     borderRadius: md.shape.small,
-    paddingVertical: md.spacing.xs,
     paddingHorizontal: md.spacing.md,
+    minHeight: md.touchTarget.minHeight,
+    justifyContent: "center",
     overflow: "hidden",
   },
   pickedText: { color: md.colors.onPrimary, ...md.typescale.bodyLarge, fontWeight: "700" },
@@ -174,4 +181,4 @@ const styles = StyleSheet.create({
   tileText: { ...md.typescale.bodyLarge, fontWeight: "700", color: md.colors.onSurface },
   tileTextUsed: { color: md.colors.onSurfaceVariant },
   reveal: { ...md.typescale.titleLarge, fontWeight: "800", color: md.colors.onSurface, marginTop: md.spacing.xs },
-});
+}));

@@ -1,7 +1,7 @@
 # English Together — Claude Code Instructions
 
 ## Project Overview
-A React Native / Expo app (SDK 56, RN 0.85, React 19, TypeScript) that teaches English to adult learners.
+A React Native / Expo app (SDK 57, RN 0.86, React 19, TypeScript) that teaches English to adult learners.
 Runs on phone, tablet, and web. Located at `C:\Repo\claude\EnglishTogether`.
 
 ## Architecture
@@ -116,7 +116,8 @@ backgroundColor: md.elevation.level1(md.colors.primary, md.colors.surface)
 
 ### 7. Theme switching
 The theme object in `src/theme.ts` is the single source of truth.
-To add dark mode or a color variant, change only that file — all components update automatically because they reference tokens, not raw values.
+It holds a light and a dark palette; the user picks one (or "same as device") in Settings.
+Create styles with `themedStyles(() => StyleSheet.create({ ... }))`, never a bare `StyleSheet.create`, and do not store `md.colors.*` in module-level constants: both would keep the old colors after a switch.
 
 ### 8. Touch targets
 - Minimum touch target: **48×48dp** (MD3 requirement).
@@ -144,6 +145,9 @@ npx expo prebuild --platform android --no-install --clean
 cd android && .\gradlew.bat assembleRelease
 adb install -r app\build\outputs\apk\release\app-release.apk
 ```
+
+## Automatic checks
+Run `npm run verify` before committing (type check, lesson content, logic tests).
 
 ## Testing (Maestro)
 ```bash

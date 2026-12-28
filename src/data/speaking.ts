@@ -1,4 +1,4 @@
-import { SpeakItem } from "./types";
+import type { SpeakItem } from "./types";
 
 export const speaking: SpeakItem[] = [
   // GREETINGS
@@ -55,7 +55,7 @@ export const speaking: SpeakItem[] = [
   { text: "I need to catch the number seven bus." },
   { text: "Where can I buy a bus pass?" },
   { text: "Does this train stop at Central Station?" },
-  { text: "I need to get to downtown as soon as possible." },
+  { text: "I need to get downtown as soon as possible." },
   // HEALTH
   { text: "I have a really bad headache." },
   { text: "I need to see a doctor right away." },

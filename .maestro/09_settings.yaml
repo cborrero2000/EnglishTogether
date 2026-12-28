@@ -1,0 +1,22 @@
+appId: com.cborr.englishtogether
+name: "Settings"
+---
+- launchApp:
+    clearState: false
+- tapOn: ".*Settings"
+- assertVisible: "Difficulty Level"
+- scrollUntilVisible:
+    element: "Dark"
+    centerElement: true
+- tapOn: "Dark"
+- takeScreenshot: "settings_dark"
+- tapOn: "Same as device"
+- scrollUntilVisible:
+    element: "Hear a sample"
+- tapOn: "Hear a sample"
+- takeScreenshot: "settings_voice"
+- scrollUntilVisible:
+    element: "Back to menu"
+    direction: UP
+- tapOn: "Back to menu"
+- assertVisible: "English Together"

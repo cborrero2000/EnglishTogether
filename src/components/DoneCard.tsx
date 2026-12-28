@@ -1,61 +1,57 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { Card, H2, Body, Button } from "./UI";
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
+import { useLanguage } from "../i18n/useLanguage";
 
 export function DoneCard({
   score,
   total,
+  onNew,
   onRestart,
   onBack,
 }: {
   score: number;
   total: number;
-  onRestart: () => void;
+  onNew: () => void; // a fresh set of questions
+  onRestart: () => void; // the same questions again
   onBack: () => void;
 }) {
+  const { t } = useLanguage();
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   const great = pct >= 80;
   const ok = pct >= 50;
-  const emoji = great ? "🎉" : ok ? "👍" : "💪";
-  const msg = great
-    ? "Wonderful work!"
-    : ok
-    ? "Good job — keep going!"
-    : "Nice try. Practice makes perfect!";
 
   return (
     <Card style={{ marginTop: md.spacing.lg, alignItems: "center" }}>
-      <Text style={{ fontSize: 56 }} accessibilityLabel={emoji}>
-        {emoji}
-      </Text>
-      <H2 style={{ marginTop: md.spacing.sm, textAlign: "center" }}>{msg}</H2>
-      <Text
-        style={styles.score}
-        accessibilityLabel={`Score: ${score} out of ${total}`}
-      >
+      <Text style={styles.emoji}>{great ? "🎉" : ok ? "👍" : "💪"}</Text>
+      <H2 style={{ marginTop: md.spacing.sm, textAlign: "center" }}>
+        {t(great ? "doneGreat" : ok ? "doneGood" : "doneTry")}
+      </H2>
+      <Text style={styles.score} accessibilityLabel={t("scoreOf", { n: score, total })}>
         {score} / {total}
       </Text>
-      <Body style={{ color: md.colors.onSurfaceVariant }}>{pct}% correct</Body>
+      <Body style={{ color: md.colors.onSurfaceVariant }}>{t("percentCorrect", { pct })}</Body>
+      <Button title={t("newQuestions")} onPress={onNew} style={{ marginTop: md.spacing.lg, alignSelf: "stretch" }} />
       <Button
-        title="Try again"
+        title={t("sameQuestions")}
         icon="🔁"
+        variant="neutral"
         onPress={onRestart}
-        accessibilityLabel="Try this activity again"
-        style={{ marginTop: md.spacing.lg, alignSelf: "stretch" }}
+        style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }}
       />
       <Button
-        title="Back to menu"
+        title={t("backToMenu")}
         variant="neutral"
         onPress={onBack}
-        accessibilityLabel="Back to main menu"
         style={{ marginTop: md.spacing.sm, alignSelf: "stretch" }}
       />
     </Card>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
+  emoji: { fontSize: 56 },
   score: {
     fontSize: 48,
     fontWeight: "900",
@@ -63,4 +59,4 @@ const styles = StyleSheet.create({
     marginTop: md.spacing.md,
     lineHeight: 56,
   },
-});
+}));

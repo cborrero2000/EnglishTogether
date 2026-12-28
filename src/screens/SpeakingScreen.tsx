@@ -1,111 +1,77 @@
-import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { Screen, Card, Body, Button, H2, Pill } from "../components/UI";
+import React, { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Text } from "react-native";
+import { Screen, Card, Body, Button } from "../components/UI";
 import { ActivityHeader } from "../components/ActivityHeader";
 import { DoneCard } from "../components/DoneCard";
-import {
-  speak,
-  stopSpeaking,
-  isRecognitionAvailable,
-  startRecognition,
-  RecognitionHandle,
-  matchScore,
-  missingWords,
-} from "../speech/speech";
+import { SpeakCheck } from "../components/SpeakCheck";
+import { speak, stopSpeaking } from "../speech/speech";
 import { speaking } from "../data/content";
 import { shuffle } from "../util";
-const SESSION_SIZE = 10;
-import { md } from "../theme";
+import { md, themedStyles } from "../theme";
 import { filterByLevel } from "../data/level";
 import { getLevelFilter } from "../progress/preferences";
+import { recordActivity } from "../progress/store";
+import { useLanguage } from "../i18n/useLanguage";
+
+const SESSION_SIZE = 10;
+
+function newSession() {
+  return shuffle(filterByLevel(speaking, (item) => [item.text], getLevelFilter())).slice(0, SESSION_SIZE);
+}
 
 export function SpeakingScreen({ onBack }: { onBack: () => void }) {
-  const [session] = useState(() => {
-    const pool = filterByLevel(speaking, (item) => [item.text], getLevelFilter());
-    return shuffle(pool).slice(0, SESSION_SIZE);
-  });
+  const { t } = useLanguage();
+  const [session, setSession] = useState(newSession);
   const [i, setI] = useState(0);
-  const [listening, setListening] = useState(false);
-  const [heard, setHeard] = useState("");
-  const [score, setScore] = useState<number | null>(null); // 0..1 for current item
-  const [passes, setPasses] = useState(0);
+  const [passed, setPassed] = useState<Set<number>>(new Set()); // sentences said well, each counted once
   const [done, setDone] = useState(false);
-  const recRef = useRef<RecognitionHandle | null>(null);
-  const supported = isRecognitionAvailable();
 
   const item = session[i];
+  const last = i + 1 >= session.length;
 
-  useEffect(() => () => stopRec(), []);
-
-  function stopRec() {
-    recRef.current?.stop();
-    recRef.current = null;
-    setListening(false);
-  }
-
-  function startListening() {
-    setHeard("");
-    setScore(null);
-    const handle = startRecognition({
-      onResult: (transcript, isFinal) => {
-        setHeard(transcript);
-        if (isFinal) finish(transcript);
-      },
-      onError: () => setListening(false),
-      onEnd: () => setListening(false),
-    });
-    if (!handle) return;
-    recRef.current = handle;
-    setListening(true);
-  }
-
-  function finish(transcript: string) {
-    const s = matchScore(item.text, transcript);
-    setScore(s);
-    if (s >= 0.7) setPasses((p) => p + 1);
-    stopRec();
-  }
+  useEffect(() => () => stopSpeaking(), []);
 
   function next() {
-    if (i + 1 >= session.length) setDone(true);
-    else {
-      setI(i + 1);
-      setHeard("");
-      setScore(null);
-    }
+    stopSpeaking();
+    if (last) setDone(true);
+    else setI(i + 1);
   }
 
   function restart() {
-    stopSpeaking();
     setI(0);
-    setHeard("");
-    setScore(null);
-    setPasses(0);
+    setPassed(new Set());
     setDone(false);
   }
 
   if (done) {
     return (
       <Screen>
-        <ActivityHeader title="Say It" onBack={onBack} />
-        <DoneCard score={passes} total={session.length} onRestart={restart} onBack={onBack} />
+        <ActivityHeader title={t("tileSpeakingTitle")} onBack={onBack} />
+        <DoneCard
+          score={passed.size}
+          total={session.length}
+          onNew={() => {
+            setSession(newSession());
+            restart();
+          }}
+          onRestart={restart}
+          onBack={onBack}
+        />
       </Screen>
     );
   }
 
-  const passed = score != null && score >= 0.7;
-  const close = score != null && score >= 0.4 && score < 0.7;
-  const missed = score != null && !passed ? missingWords(item.text, heard) : [];
+  const ok = passed.has(i);
 
   return (
     <Screen>
-      <ActivityHeader title="Say It" onBack={onBack} step={i + 1} total={session.length} />
+      <ActivityHeader title={t("tileSpeakingTitle")} onBack={onBack} step={i + 1} total={session.length} />
       <ScrollView contentContainerStyle={{ paddingBottom: md.spacing.xxxl }}>
         <Card style={{ marginTop: md.spacing.lg }}>
-          <Body style={{ color: md.colors.onSurfaceVariant }}>Read this out loud:</Body>
-          <Text style={styles.target} accessibilityLabel={`Say: ${item.text}`}>{item.text}</Text>
+          <Body style={{ color: md.colors.onSurfaceVariant }}>{t("readOutLoud")}</Body>
+          <Text style={styles.target}>{item.text}</Text>
           <Button
-            title="Hear it"
+            title={t("hearIt")}
             icon="🔊"
             variant="neutral"
             onPress={() => speak(item.text)}
@@ -113,50 +79,18 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
           />
         </Card>
 
-        {supported ? (
-          <>
-            <Button
-              title={listening ? "Listening… tap to stop" : "🎤  Tap and speak"}
-              variant={listening ? "accent" : "primary"}
-              onPress={listening ? stopRec : startListening}
-              accessibilityLabel={listening ? "Stop listening" : "Tap to record your voice"}
-              style={{ marginTop: md.spacing.xl }}
-            />
-            {(heard !== "" || score != null) && (
-              <Card style={{ marginTop: md.spacing.lg }}>
-                <Body style={{ color: md.colors.onSurfaceVariant }}>I heard you say:</Body>
-                <Text style={styles.heard}>“{heard || "…"}”</Text>
-                {score != null && (
-                  <View style={{ marginTop: md.spacing.sm }}>
-                    <Pill
-                      tone={passed ? "good" : close ? "neutral" : "bad"}
-                      text={passed ? "✓ Great pronunciation!" : close ? "Almost! Try once more." : "Let's try again."}
-                    />
-                    {missed.length > 0 && (
-                      <Body style={{ marginTop: md.spacing.sm }}>
-                        Focus on these words:{" "}
-                        <Text style={{ fontWeight: "800", color: md.colors.primary }}>{missed.join(", ")}</Text>
-                      </Body>
-                    )}
-                  </View>
-                )}
-              </Card>
-            )}
-          </>
-        ) : (
-          <Card style={{ marginTop: md.spacing.xl }}>
-            <Body style={{ fontWeight: "700" }}>🎤 Speaking check works in the web browser</Body>
-            <Body style={{ color: md.colors.onSurfaceVariant, marginTop: md.spacing.xs }}>
-              On this device, open the app on a computer (Chrome or Edge) to have your speaking checked
-              automatically. For now, tap “Hear it”, then repeat the sentence out loud and compare.
-            </Body>
-          </Card>
-        )}
+        <SpeakCheck
+          key={item.text}
+          target={item.text}
+          onResult={(good) => {
+            recordActivity();
+            if (good) setPassed((p) => new Set(p).add(i));
+          }}
+        />
 
         <Button
-          title={i + 1 >= session.length ? "Finish" : score != null && passed ? "Next →" : "Practice this later →"}
-          variant={passed ? "primary" : "neutral"}
-          accessibilityLabel={i + 1 >= session.length ? "Finish session" : passed ? "Next sentence" : "Skip and practice this later"}
+          title={t(last ? "finish" : ok ? "next" : "skip")}
+          variant={ok ? "primary" : "neutral"}
           onPress={next}
           style={{ marginTop: md.spacing.xl }}
         />
@@ -165,7 +99,6 @@ export function SpeakingScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  target: { fontSize: md.typescale.titleLarge.fontSize, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.sm, lineHeight: md.typescale.titleLarge.fontSize * 1.35 },
-  heard: { fontSize: md.typescale.bodyLarge.fontSize, fontStyle: "italic", color: md.colors.onBackground, marginTop: 4 },
-});
+const styles = themedStyles(() => StyleSheet.create({
+  target: { ...md.typescale.titleLarge, fontWeight: "800", color: md.colors.onBackground, marginTop: md.spacing.sm },
+}));

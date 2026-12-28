@@ -6,6 +6,7 @@ const VOICE_KEY = "et_voice";
 // Incremented on every speak/stop so a delayed speak from an earlier tap is dropped
 // (fast double-taps used to play the sentence twice).
 let speakToken = 0;
+const DEFAULT_RATE = 0.97;
 
 /* ================================================================== */
 /*  TEXT TO SPEECH                                                     */
@@ -18,6 +19,7 @@ export type VoiceInfo = {
   name: string; // friendly name shown in the picker
   lang: string;
   natural: boolean; // true for neural / enhanced / online voices
+  gender: "f" | "m" | "?";
 };
 
 let webVoices: SpeechSynthesisVoice[] = [];
@@ -47,7 +49,14 @@ function scoreWeb(v: SpeechSynthesisVoice): number {
   return s;
 }
 
+// Google's Android voices only expose codes such as "en-us-x-tpf-local".
+const GOOGLE_FEMALE = /-x-(sfg|tpf|tpc|iob|iog|gba|gbc|gbg|aua|auc|ena|enc)\b/i;
+const GOOGLE_MALE = /-x-(tpd|iol|iom|gbb|gbd|rjs|aub|aud|ene|end)\b/i;
+
 function gender(name: string): "f" | "m" | "?" {
+  // Samsung: "en-US-SMTf00" / "en-US-SMTm00"
+  if (/SMTf/i.test(name) || GOOGLE_FEMALE.test(name)) return "f";
+  if (/SMTm/i.test(name) || GOOGLE_MALE.test(name)) return "m";
   if (FEMALE.test(name)) return "f";
   if (MALE.test(name)) return "m";
   return "?";
@@ -84,7 +93,11 @@ function loadWebVoices(): Promise<void> {
       return resolve();
     }
     synth.onvoiceschanged = grab;
-    setTimeout(grab, 1200); // safety net if the event never fires
+    // Safety net: some browsers never fire the event, or have no voices at all.
+    setTimeout(() => {
+      grab();
+      resolve();
+    }, 1200);
   });
 }
 
@@ -134,7 +147,7 @@ export function listVoices(): VoiceInfo[] {
   if (Platform.OS === "web") {
     return webVoices
       .filter((v) => /^en/i.test(v.lang))
-      .map((v) => ({ id: v.voiceURI, name: v.name, lang: v.lang, natural: NEURAL.test(v.name) || v.localService === false }))
+      .map((v) => ({ id: v.voiceURI, name: v.name, lang: v.lang, natural: NEURAL.test(v.name) || v.localService === false, gender: gender(v.name) }))
       .sort((a, b) => Number(b.natural) - Number(a.natural) || a.name.localeCompare(b.name));
   }
   return nativeVoices
@@ -144,6 +157,7 @@ export function listVoices(): VoiceInfo[] {
       name: v.name || v.identifier,
       lang: v.language || "en",
       natural: v.quality === Speech.VoiceQuality.Enhanced || NEURAL.test(v.name || ""),
+      gender: gender(v.name || v.identifier),
     }))
     .sort((a, b) => Number(b.natural) - Number(a.natural) || a.name.localeCompare(b.name));
 }
@@ -177,18 +191,68 @@ export type SpeakOpts = {
   rate?: number;
   voice?: "a" | "b"; // "a" = main speaker, "b" = the other person in a dialog
   voiceId?: string; // explicit voice (used by the picker's "Try it")
-  onDone?: () => void;
-  onStart?: () => void;
+  onDone?: () => void; // finished by itself; not called when interrupted
 };
 
 export function speak(text: string, opts?: SpeakOpts) {
-  if (Platform.OS === "web") speakWeb(text, opts);
-  else speakNative(text, opts);
+  const token = ++speakToken;
+  let finished = false;
+  // onDone runs exactly once, and only if nothing else spoke or stopped speech since.
+  // Otherwise leaving a dialog mid-sentence would start its next line on the new screen.
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(watchdog);
+    if (token === speakToken) opts?.onDone?.();
+  };
+  // If the engine never reports back (no engine, no network voice), move on anyway
+  // so the screen waiting for the sentence to end does not get stuck.
+  const rate = opts?.rate ?? DEFAULT_RATE;
+  const watchdog = setTimeout(finish, 5000 + (text.length * 130) / rate);
+  if (Platform.OS === "web") speakWeb(text, token, finish, opts);
+  else speakNative(text, token, finish, opts);
 }
 
-function speakWeb(text: string, opts?: SpeakOpts) {
+/**
+ * Speak several lines one after another with a short pause between them.
+ * Returns a function that stops everything, including a pause in progress.
+ */
+export function speakSequence(
+  lines: { text: string; voice?: "a" | "b" }[],
+  opts: { gapMs: number; onLine: (index: number) => void; onDone: () => void }
+): () => void {
+  let cancelled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const play = (index: number) => {
+    if (cancelled) return;
+    if (index >= lines.length) return opts.onDone();
+    opts.onLine(index);
+    speak(lines[index].text, {
+      voice: lines[index].voice,
+      onDone: () => {
+        timer = setTimeout(() => play(index + 1), opts.gapMs);
+      },
+    });
+  };
+  play(0);
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+    stopSpeaking();
+  };
+}
+
+/** When the device has a single voice, raise the pitch so "b" still sounds like someone else. */
+function pitchFor(opts?: SpeakOpts): number {
+  return opts?.voice === "b" && !opts.voiceId && resolveVoiceId("b") === resolveVoiceId("a") ? 1.2 : 1.0;
+}
+
+function speakWeb(text: string, token: number, finish: () => void, opts?: SpeakOpts) {
   const synth = (globalThis as any).speechSynthesis as SpeechSynthesis | undefined;
-  if (!synth) return;
+  if (!synth) {
+    setTimeout(finish, 0);
+    return;
+  }
 
   // Always cancel first to clear any queued utterances.
   synth.cancel();
@@ -198,10 +262,6 @@ function speakWeb(text: string, opts?: SpeakOpts) {
   // and giving it a short tick to settle prevents this.
   if (synth.paused) synth.resume();
 
-  // 50ms is enough for the cancel + resume cycle to complete in Chrome before we
-  // start a new utterance. Without this, "Play again" / "Watch again" often produces
-  // no audio on the second and subsequent presses.
-  const token = ++speakToken;
   setTimeout(() => {
     if (token !== speakToken) return;
     // Re-resolve the voice inside the timeout in case voices reloaded.
@@ -214,34 +274,31 @@ function speakWeb(text: string, opts?: SpeakOpts) {
     } else {
       u.lang = "en-US";
     }
-    u.rate = opts?.rate ?? 0.97;
-    u.pitch = 1.0;
-    if (opts?.onStart) u.onstart = opts.onStart;
-    u.onend = () => opts?.onDone?.();
-    u.onerror = () => opts?.onDone?.();
+    u.rate = opts?.rate ?? DEFAULT_RATE;
+    u.pitch = pitchFor(opts);
+    u.onend = finish;
+    u.onerror = finish;
     synth.speak(u);
   }, 50);
 }
 
-function speakNative(text: string, opts?: SpeakOpts) {
-  // On Android, Speech.stop() is asynchronous — the TTS engine needs a moment to
-  // fully reset before it can accept a new utterance. Calling speak() immediately
-  // after stop() causes the engine to silently drop the request after the first play.
-  // A 100ms delay is imperceptible to the user but gives the engine time to settle.
+function speakNative(text: string, token: number, finish: () => void, opts?: SpeakOpts) {
+  // On Android, Speech.stop() is asynchronous — speaking immediately after it makes
+  // the engine silently drop the sentence. 100ms lets it settle.
   Speech.stop();
-  const id = opts?.voiceId ?? resolveVoiceId(opts?.voice);
-  const token = ++speakToken;
   setTimeout(() => {
     if (token !== speakToken) return;
+    const wanted = opts?.voiceId ?? resolveVoiceId(opts?.voice);
+    // Ignore a saved voice that is no longer installed (e.g. the TTS engine was changed).
+    const voice = nativeVoices.find((v) => v.identifier === wanted);
     Speech.speak(text, {
-      language: "en-US",
-      voice: id ?? undefined,
-      rate: opts?.rate ?? 0.97,
-      pitch: 1.0,
-      onStart: opts?.onStart,
-      onDone: opts?.onDone,
-      onStopped: opts?.onDone,
-      onError: opts?.onDone,
+      language: voice?.language ?? "en-US",
+      voice: voice?.identifier,
+      rate: opts?.rate ?? DEFAULT_RATE,
+      pitch: pitchFor(opts),
+      onDone: finish,
+      onStopped: finish,
+      onError: finish,
     });
   }, 100);
 }
@@ -261,23 +318,65 @@ export function stopSpeaking() {
 }
 
 /* ================================================================== */
-/*  SPEECH TO TEXT  (unchanged: browser Web Speech API; native falls   */
-/*  back to typed input in the screens that use it)                    */
+/*  SPEECH TO TEXT                                                     */
+/*  Web: the browser's Web Speech API. Phone/tablet:                   */
+/*  expo-speech-recognition. Screens use it through useRecognizer().   */
 /* ================================================================== */
 
-export type RecognitionHandle = { stop: () => void };
+export type RecognitionHandle = {
+  stop: () => void; // finish now and check what was said so far
+  cancel: () => void; // throw it away; no more callbacks
+};
 
 export type RecognitionHandlers = {
+  /** Interim results have isFinal=false. A final result arrives at most once and is never empty. */
   onResult: (transcript: string, isFinal: boolean) => void;
-  onError?: (message: string) => void;
-  onEnd?: () => void;
+  onError: (code: string) => void;
+  onEnd: () => void;
 };
+
+/**
+ * Engines differ: some send two final results, some end without any, some report
+ * an error after a good result. This turns all of that into one final result OR
+ * one error, followed by one end.
+ */
+export function guardRecognition(h: RecognitionHandlers) {
+  let last = "";
+  let settled = false;
+  let closed = false;
+  const settle = (errorCode: string) => {
+    if (settled) return;
+    settled = true;
+    if (last) h.onResult(last, true);
+    else h.onError(errorCode);
+  };
+  return {
+    result(transcript: string, isFinal: boolean) {
+      if (closed || settled) return;
+      if (transcript) last = transcript;
+      if (isFinal && last) settle("no-speech");
+      else if (transcript) h.onResult(transcript, false);
+    },
+    error(code: string) {
+      if (!closed) settle(code);
+    },
+    end() {
+      if (closed) return;
+      settle("no-speech");
+      closed = true;
+      h.onEnd();
+    },
+    cancel() {
+      closed = true;
+    },
+  };
+}
 
 // Lazily load the native module so web bundling is never affected.
 function nativeModule(): any | null {
   if (Platform.OS === "web") return null;
   try {
-    return require("expo-speech-recognition");
+    return require("expo-speech-recognition").ExpoSpeechRecognitionModule ?? null;
   } catch {
     return null;
   }
@@ -288,63 +387,70 @@ export function isRecognitionAvailable(): boolean {
     const w = globalThis as any;
     return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
   }
-  return nativeModule() != null;
+  try {
+    return !!nativeModule()?.isRecognitionAvailable();
+  } catch {
+    return false;
+  }
 }
 
 export function startRecognition(handlers: RecognitionHandlers): RecognitionHandle | null {
-  if (Platform.OS !== "web") return startRecognitionNative(handlers);
-  return startRecognitionWeb(handlers);
+  return Platform.OS === "web" ? startRecognitionWeb(handlers) : startRecognitionNative(handlers);
 }
 
 /* ---- native (phone / tablet) via expo-speech-recognition ---- */
 function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandle | null {
-  const mod = nativeModule();
-  if (!mod) return null;
-  const M = mod.ExpoSpeechRecognitionModule;
-  const subs: { remove: () => void }[] = [];
+  const M = nativeModule();
+  if (!M) return null;
+  const guard = guardRecognition(handlers);
+  let requested = false; // start() was called for this session
+  let started = false; // events belong to this session, not to one cancelled just before
   let stopped = false;
-  const cleanup = () => {
+
+  const subs: { remove: () => void }[] = [];
+  const close = () => {
     subs.forEach((s) => s.remove());
     subs.length = 0;
+    guard.end();
   };
 
+  subs.push(M.addListener("start", () => { started = true; }));
   subs.push(
     M.addListener("result", (e: any) => {
-      const transcript = (e?.results?.[0]?.transcript ?? "").trim();
-      handlers.onResult(transcript, !!e?.isFinal);
+      if (started) guard.result((e?.results?.[0]?.transcript ?? "").trim(), !!e?.isFinal);
     })
   );
-  subs.push(M.addListener("error", (e: any) => handlers.onError?.(e?.error || e?.message || "Recognition error")));
   subs.push(
-    M.addListener("end", () => {
-      cleanup();
-      handlers.onEnd?.();
+    M.addListener("error", (e: any) => {
+      if (!requested || e?.error === "aborted") return;
+      started = true;
+      guard.error(e?.error || "unknown");
     })
   );
+  subs.push(M.addListener("end", () => { if (started) close(); }));
 
   M.requestPermissionsAsync()
     .then((res: any) => {
-      if (!res?.granted) {
-        handlers.onError?.("Microphone permission was not granted.");
-        cleanup();
-        handlers.onEnd?.();
-        return;
-      }
-      if (stopped) return;
+      if (!res?.granted) guard.error("not-allowed");
+      if (!res?.granted || stopped) return close();
+      requested = true;
       M.start({ lang: "en-US", interimResults: true, continuous: false, addsPunctuation: false });
     })
-    .catch((err: any) => {
-      handlers.onError?.(String(err?.message || err));
-      cleanup();
-      handlers.onEnd?.();
+    .catch(() => {
+      guard.error("unknown");
+      close();
     });
 
   return {
     stop: () => {
       stopped = true;
-      try {
-        M.stop();
-      } catch {}
+      if (requested) M.stop();
+    },
+    cancel: () => {
+      stopped = true;
+      guard.cancel();
+      close();
+      if (requested) M.abort();
     },
   };
 }
@@ -352,8 +458,9 @@ function startRecognitionNative(handlers: RecognitionHandlers): RecognitionHandl
 /* ---- web via the browser's Web Speech API ---- */
 function startRecognitionWeb(handlers: RecognitionHandlers): RecognitionHandle | null {
   const w = globalThis as any;
-  if (!(w.SpeechRecognition || w.webkitSpeechRecognition)) return null;
   const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+  if (!Ctor) return null;
+  const guard = guardRecognition(handlers);
   const rec = new Ctor();
   rec.lang = "en-US";
   rec.interimResults = true;
@@ -367,79 +474,23 @@ function startRecognitionWeb(handlers: RecognitionHandlers): RecognitionHandle |
       transcript += event.results[i][0].transcript;
       if (event.results[i].isFinal) isFinal = true;
     }
-    handlers.onResult(transcript.trim(), isFinal);
+    guard.result(transcript.trim(), isFinal);
   };
-  rec.onerror = (e: any) => handlers.onError?.(e?.error || "Recognition error");
-  rec.onend = () => handlers.onEnd?.();
+  rec.onerror = (e: any) => guard.error(e?.error || "unknown");
+  rec.onend = () => guard.end();
 
   try {
     rec.start();
   } catch {
     return null;
   }
-  return { stop: () => rec.stop() };
+  return {
+    stop: () => rec.stop(),
+    cancel: () => {
+      guard.cancel();
+      rec.abort();
+    },
+  };
 }
 
-/* ================================================================== */
-/*  Scoring helpers — compare what they said to the target sentence    */
-/* ================================================================== */
-
-// Speech recognizers freely switch between contracted/expanded forms and digits/words,
-// so normalize both sides to one canonical form before comparing.
-const CONTRACTIONS: Record<string, string> = {
-  "i'm": "i am", "you're": "you are", "we're": "we are", "they're": "they are",
-  "he's": "he is", "she's": "she is", "it's": "it is", "that's": "that is",
-  "what's": "what is", "where's": "where is", "there's": "there is", "here's": "here is",
-  "i've": "i have", "you've": "you have", "we've": "we have", "they've": "they have",
-  "i'll": "i will", "you'll": "you will", "we'll": "we will", "they'll": "they will",
-  "he'll": "he will", "she'll": "she will", "it'll": "it will",
-  "i'd": "i would", "you'd": "you would", "we'd": "we would", "they'd": "they would",
-  "don't": "do not", "doesn't": "does not", "didn't": "did not", "can't": "cannot",
-  "won't": "will not", "isn't": "is not", "aren't": "are not", "wasn't": "was not",
-  "weren't": "were not", "haven't": "have not", "hasn't": "has not", "couldn't": "could not",
-  "wouldn't": "would not", "shouldn't": "should not", "let's": "let us",
-};
-const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
-  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
-
-function normalize(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/\b[a-z]+'[a-z]+\b/g, (w) => CONTRACTIONS[w] ?? w)
-    .replace(/\bcan not\b/g, "cannot")
-    .replace(/\b\d+\b/g, (n) => NUMBERS[Number(n)] ?? n)
-    .replace(/[.,!?;:"'“”\-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function tokens(s: string): string[] {
-  const n = normalize(s);
-  return n ? n.split(" ") : [];
-}
-
-export function matchScore(target: string, spoken: string): number {
-  const t = tokens(target);
-  const s = tokens(spoken);
-  if (t.length === 0) return 0;
-  let matched = 0;
-  let si = 0;
-  for (const word of t) {
-    const found = s.indexOf(word, si);
-    if (found !== -1) {
-      matched++;
-      si = found + 1;
-    }
-  }
-  return matched / t.length;
-}
-
-export function isCloseEnough(target: string, spoken: string, threshold = 0.7): boolean {
-  return matchScore(target, spoken) >= threshold;
-}
-
-export function missingWords(target: string, spoken: string): string[] {
-  const s = new Set(tokens(spoken));
-  return tokens(target).filter((w) => !s.has(w));
-}
+export { matchScore, missingWords, isAcceptableReply, PASS_SCORE } from "./scoring";

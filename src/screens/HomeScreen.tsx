@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Screen, H1, Body } from "../components/UI";
-import { md, isLargeScreen } from "../theme";
+import { md, isLargeScreen, themedStyles } from "../theme";
 import { ScreenName } from "../navigation";
 import { initProgress, learnedCount, dueCount } from "../progress/store";
 import { phrases } from "../data/phrases";
@@ -13,14 +13,14 @@ type TileConfig = {
   icon: string;
   titleKey: StringKey;
   descKey: StringKey;
-  accentColor?: string;
+  accent?: keyof typeof md.colors;
 };
 
 const SECTION_LEARN: TileConfig[] = [
-  { key: "learn",    icon: "🌱", titleKey: "tileLearnTitle",    descKey: "tileLearnDesc",    accentColor: md.colors.primary },
-  { key: "recall",   icon: "🧠", titleKey: "tileRecallTitle",   descKey: "tileRecallDesc",   accentColor: md.colors.accentPurple },
-  { key: "review",   icon: "☀️", titleKey: "tileReviewTitle",   descKey: "tileReviewDesc",   accentColor: md.colors.tertiary },
-  { key: "progress", icon: "📈", titleKey: "tileProgressTitle", descKey: "tileProgressDesc", accentColor: md.colors.accentBlue },
+  { key: "learn",    icon: "🌱", titleKey: "tileLearnTitle",    descKey: "tileLearnDesc",    accent: "primary" },
+  { key: "recall",   icon: "🧠", titleKey: "tileRecallTitle",   descKey: "tileRecallDesc",   accent: "accentPurple" },
+  { key: "review",   icon: "☀️", titleKey: "tileReviewTitle",   descKey: "tileReviewDesc",   accent: "tertiary" },
+  { key: "progress", icon: "📈", titleKey: "tileProgressTitle", descKey: "tileProgressDesc", accent: "accentBlue" },
 ];
 
 const SECTION_PRACTICE: TileConfig[] = [
@@ -57,14 +57,14 @@ export function HomeScreen({ go }: { go: (s: ScreenName) => void }) {
             <Pressable
               onPress={() => go("settings")}
               accessibilityRole="button"
-              accessibilityLabel={t("voiceButton")}
+              accessibilityLabel={t("settingsButton")}
               android_ripple={md.ripple(md.colors.onSurface)}
               style={({ pressed }) => [
                 styles.voiceBtn,
                 pressed && Platform.OS !== "android" && { opacity: 0.8 },
               ]}
             >
-              <Text style={styles.voiceBtnText}>{t("voiceButton")}</Text>
+              <Text style={styles.voiceBtnText}>{t("settingsButton")}</Text>
             </Pressable>
           </View>
           <Body style={styles.subtitle}>{t("appSubtitle")}</Body>
@@ -144,8 +144,8 @@ function Tile({
       ]}
     >
       {/* Accent bar — clipped inside the tile via overflow:hidden */}
-      {config.accentColor && (
-        <View style={[styles.accentBar, { backgroundColor: config.accentColor }]} />
+      {config.accent && (
+        <View style={[styles.accentBar, { backgroundColor: md.colors[config.accent] }]} />
       )}
       <Text style={styles.tileIcon}>{config.icon}</Text>
       <View style={styles.tileMeta}>
@@ -157,7 +157,7 @@ function Tile({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   header: { paddingTop: md.spacing.lg, paddingBottom: md.spacing.md },
   headerRow: {
     flexDirection: "row",
@@ -281,4 +281,4 @@ const styles = StyleSheet.create({
     color: md.colors.onSurfaceVariant,
     marginLeft: md.spacing.sm,
   },
-});
+}));

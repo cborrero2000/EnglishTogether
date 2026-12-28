@@ -2,16 +2,10 @@
   "expo": {
     "name": "English Together",
     "slug": "english-together",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "orientation": "default",
-    "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0E7C66"
-    },
     "ios": {
       "supportsTablet": true
     },
@@ -20,7 +14,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0E7C66"
       },
-      "package": "com.cborr.englishtogether"
+      "package": "com.cborr.englishtogether",
+      "versionCode": 3
     },
     "web": {
       "bundler": "metro",
@@ -33,11 +28,22 @@
           "microphonePermission": "English Together uses the microphone to check your speaking.",
           "speechRecognitionPermission": "English Together uses speech recognition to check what you say.",
           "androidSpeechServicePackages": [
-            "com.google.android.googlequicksearchbox"
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as",
+            "com.google.android.tts"
           ]
         }
       ],
-      "expo-video"
+      "expo-video",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#0E7C66"
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }
