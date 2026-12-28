@@ -4,13 +4,14 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { md, themedStyles } from "../theme";
 
 /**
- * Plays a scene's real video clip (when `scene.video` is set) instead of
- * the animated avatar. Looping is off — `playing` controls play/pause so
- * it stays in sync with the TTS-driven "play scene" button.
+ * Plays a scene's real clip behind the spoken words, from the start each time.
+ * It is silent and repeats, because the app's voice decides how long a scene lasts.
  */
-export function SceneVideo({ uri, playing }: { uri: string; playing: boolean }) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = false;
+export function SceneVideo({ clip, label, playing }: { clip: string | number; label: string; playing: boolean }) {
+  const player = useVideoPlayer(clip, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.audioMixingMode = "mixWithOthers"; // never interrupt the voice
   });
 
   React.useEffect(() => {
@@ -28,7 +29,7 @@ export function SceneVideo({ uri, playing }: { uri: string; playing: boolean }) 
       player={player}
       contentFit="cover"
       nativeControls={false}
-      accessibilityLabel="Scene video"
+      accessibilityLabel={label}
     />
   );
 }

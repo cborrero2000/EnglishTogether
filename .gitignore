@@ -44,3 +44,6 @@ android/build-log*.txt
 # Maestro test screenshots (generated artifacts)
 *.png
 !assets/*.png
+
+# stock clips: see assets/scenes/README.md
+assets/scenes/*.mp4

@@ -40,4 +40,4 @@ maestro test .maestro/   # UI tests on a connected phone (app installed)
 
 ## Editing the content
 
-Lesson content lives in **`src/data/`**, one typed file per mode (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`). `meanings.ts` has each phrase in Korean and Spanish. Add or change items there, then run `npm run check:content`. Answer choices are shuffled in the app, so the order in the file does not matter. A scene can also have a real `.mp4` URL in its `video` field.
+Lesson content lives in **`src/data/`**, one typed file per mode (`listening.ts`, `speaking.ts`, `dialogs.ts`, `conversations.ts`, `scenes.ts`, `phrases.ts`). `meanings.ts` has each phrase in Korean and Spanish. Add or change items there, then run `npm run check:content`. Answer choices are shuffled in the app, so the order in the file does not matter. A scene can also have a real clip in its `video` field: a file name in `assets/scenes/` (kept off GitHub, see the README there) or an `.mp4` web address.

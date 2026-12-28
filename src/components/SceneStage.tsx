@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import type { SceneItem } from "../data/types";
 import { md, themedStyles } from "../theme";
+import { sceneClip } from "./sceneClips";
 import { SceneVideo } from "./SceneVideo";
 
 /**
@@ -66,12 +67,13 @@ export function SceneStage({ scene, activeLine, hint }: { scene: SceneItem; acti
   const place = PLACES.find(([re]) => re.test(words))?.[1] ?? HOME;
   // Someone who is not the learner: the one talking now, or the first to appear.
   const other = (line && !isLearner(line.speaker) ? line : scene.lines.find((l) => !isLearner(l.speaker)))?.speaker;
+  const clip = sceneClip(scene.video);
   const learnerTalks = !!line && isLearner(line.speaker);
 
   return (
     <View style={styles.stage}>
-      {scene.video ? (
-        <SceneVideo uri={scene.video} playing={!!line} />
+      {clip != null ? (
+        <SceneVideo clip={clip} label={scene.situation} playing={!!line} />
       ) : (
         <View style={styles.picture} accessible accessibilityRole="image" accessibilityLabel={scene.situation}>
           <View style={styles.place}>
